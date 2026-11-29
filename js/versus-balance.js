@@ -23,21 +23,26 @@
   // load: 36.5-59.5% for all 64 (Itsuki 51.6%). The sixteen apex heroes' numbers are in AP.TUNE (js/apex/apex-core.js),
   // which writes them here; the weak heroes were lifted through their skill damage (js/weak-skills.js,
   // SW.weakSkills.per, as the user asked: "improve skill dmg if too weak") and some health, their damage table unchanged.
+  // 2026-11-29 (the user: "rebalance tournament damage reduce ones with too high damage"): a full robin measured how fast
+  // each hero takes a foe's health away (share of the foe's bar per 10 s; median 0.25, range 0.17-0.33). The seven fastest
+  // were cut to about 0.27 through their damage, with health given back so their win rate stays in the band:
+  // Tarn 0.33 (dmg 1.45 -> 1.19), Vex 0.32 and Bando 0.30 (in AP.TUNE), Vesper 0.31 (1.06 -> 0.92), Brakk 0.30
+  // (0.99 -> 0.89), Brann 0.29 (1.38 -> 1.28), Tarek 0.29 (0.95 -> 0.88).
   const DMG = {
-    aldric: 0.97, ashka: 0.8, brakk: 0.99, brann: 1.38, coda: 1.19, convergence: 1.37, dune: 1.3, dyna: 0.78,
+    aldric: 0.97, ashka: 0.8, brakk: 0.89, brann: 1.28, coda: 1.19, convergence: 1.37, dune: 1.3, dyna: 0.78,
     elixa: 0.7, fenn: 0.7, fumi: 0.92, gale: 1.18, garo: 1.1, hart: 1.15, hollis: 1.18, isa: 0.7, isolde: 0.99,
     ivo: 1.16, kael: 0.8, kestra: 1.02, kiri: 0.75, kova: 1.45, lin: 1.45, lux: 0.72, mako: 1.45, mika: 1.25,
     moro: 0.85, nami: 0.81, nyra: 1.45, oda: 1.24, opal: 0.77, pell: 0.7, pyra: 1.06, rue: 1.1, ryo: 1.22,
-    sable: 1.07, slick: 0.83, sora: 1.4, tarek: 0.95, tarn: 1.45, taro: 0.83, thorne: 1.19, tor: 1.15, ume: 0.73,
-    vesna: 1.14, vesper: 1.06, yara: 1.27, zara: 0.94
+    sable: 1.07, slick: 0.83, sora: 1.4, tarek: 0.88, tarn: 1.19, taro: 0.83, thorne: 1.19, tor: 1.15, ume: 0.73,
+    vesna: 1.14, vesper: 0.92, yara: 1.27, zara: 0.94
   };
   const HP = {
-    aldric: 1.01, ashka: 1.26, brakk: 1.04, brann: 1.32, coda: 1.25, convergence: 1.41, dune: 1.24, dyna: 0.92,
+    aldric: 1.01, ashka: 1.26, brakk: 1.14, brann: 1.4, coda: 1.25, convergence: 1.41, dune: 1.24, dyna: 0.92,
     elixa: 0.92, fenn: 0.91, fumi: 1.02, gale: 1.26, garo: 1.24, hart: 1.12, hollis: 1.29, isa: 1, isolde: 1.09,
     ivo: 1.19, kael: 1.04, kestra: 1.27, kiri: 1.03, kova: 1.46, lin: 1.68, lux: 1.21, mako: 1.47, mika: 1.31,
     moro: 1.06, nami: 1.1, nyra: 1.4, oda: 1.23, opal: 1, pell: 1.05, pyra: 1.12, rue: 1.17, ryo: 1.26, sable: 1.15,
-    slick: 1.09, sora: 1.31, tarek: 1.24, tarn: 1.5, taro: 0.98, thorne: 1.28, tor: 1.26, ume: 1.21, vesna: 1.34,
-    vesper: 1.26, yara: 1.53, zara: 1.11
+    slick: 1.09, sora: 1.31, tarek: 1.32, tarn: 1.78, taro: 0.98, thorne: 1.28, tor: 1.26, ume: 1.21, vesna: 1.34,
+    vesper: 1.42, yara: 1.53, zara: 1.11
   };
   // story duels (V.mode 'duel': The Hollow Crown and the rest) keep the numbers they had before 2026-11-23, apex ones
   // included, so story mode does not change with the Versus tables

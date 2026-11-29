@@ -323,9 +323,12 @@
     orin: { dmg: 0.68, hp: 0.78 }, noct: { dmg: 0.65, hp: 0.76 }, mira: { dmg: 0.73, hp: 0.81 },
     vega: { dmg: 0.7, hp: 0.8 }, jax: { dmg: 0.72, hp: 0.82 }, sen: { dmg: 0.76, hp: 0.84 },
     rook: { dmg: 0.56, hp: 0.67 }, ferra: { dmg: 0.77, hp: 0.87 }, apis: { dmg: 0.87, hp: 0.92 },
-    hex: { dmg: 1.12, hp: 1.14 }, maren: { dmg: 0.74, hp: 0.85 }, bando: { dmg: 1, hp: 1.03 },
-    vex: { dmg: 1.29, hp: 1.2 }
+    hex: { dmg: 1.12, hp: 1.14 }, maren: { dmg: 0.74, hp: 0.85 }, bando: { dmg: 0.9, hp: 1.13 },
+    vex: { dmg: 1.01, hp: 1.48 }
   };
+  // 2026-11-29 (the user: "rebalance tournament damage reduce ones with too high damage"): Vex and Bando took a foe's
+  // health away fastest of the sixteen (0.32 and 0.30 of a bar per 10 s against a median of 0.25), so they deal less and
+  // have more health to stay in the band; see js/versus-balance.js for the whole pass.
   function ready() {
     const B = SW.versusBalance;
     Object.keys(AP.defs).forEach(id => {
