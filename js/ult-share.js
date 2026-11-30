@@ -19,13 +19,16 @@
   function ultOf(a) {
     const p = a.p;
     if (p.state !== 'ult') return null;
-    if (!a.u55 || a.u55.done) a.u55 = { dealt: 0, landed: false, done: false, t0: V.t };
+    if (!a.u55 || a.u55.done || a.u55.p !== p) a.u55 = { dealt: 0, landed: false, done: false, t0: V.t, p };
     return a.u55;
   }
-  // what an ultimate left behind (a shot, a summon: no atk.src) still counts toward its 47% for a second after it ends
+  // what an ultimate left behind (a shot, a summon: no atk.src) still counts toward its 47% for a second after it ends.
+  // Only in the round it was cast in (u.p: each round gives the fighter a new body, and V.t starts again at 0): a record
+  // from an earlier round read V.t - u.end as negative, "just after the ultimate", and every hit the hero landed in round
+  // 2 or 3 went in for 0 until the clock passed the frame that ultimate had ended on (fixed 2026-11-29)
   function afterOf(a, atk) {
     const u = a.u55;
-    return u && u.done && V.t - u.end < 60 && !(atk && atk.src) ? u : null;
+    return u && u.p === a.p && u.done && V.t - u.end < 60 && !(atk && atk.src) ? u : null;
   }
   const _th = P.takeHit;
   P.takeHit = function (atk, g) {
@@ -46,6 +49,7 @@
     const out = _vu.apply(this, arguments);
     if (!live()) return out;
     V.f.forEach(a => {
+      if (a.u55 && a.u55.p !== a.p) a.u55 = null;   // left over from an earlier round (an ultimate cut off by the KO included): no cap, no burn cut, no top-up now
       const u = a.u55, f0 = other(a);
       // a burn the ultimate set would go on taking health past its 47%: none while it runs or just after
       if (u && f0 && (!u.done || V.t - u.end < 60) && f0.burnT > 0) f0.burnT = 0;
