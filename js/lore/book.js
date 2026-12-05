@@ -1,0 +1,51 @@
+'use strict';
+// Shattered Worlds - Hero Stories, THE BOOK tab: one page per chapter of the book "The Hollow Crown"
+// (game2 world/book/chapters). Each page opens when the story mode (js/story/) has finished that chapter.
+// Plain ASCII (the pixel font). Each page: n (chapter), title, cast (hero ids shown as faces), text (paragraphs).
+(function () {
+  const SW = window.SW, L = SW.lore = SW.lore || {};
+  L.book = [
+    { n: 1, title: 'Out of the Thunder', cast: ['vael', 'convergence', 'rue', 'itsuki', 'kael', 'ferra', 'rook', 'fenn', 'nyra'], text: [
+      `Between worlds, on a ship with one candle, Vael looks at nine worlds he has eaten and a tenth already broken in three. "This one has done half my work." He sends his accountant, the Convergence, and Rue, the girl with no face, ahead. Itsuki stands by the door, counting.`,
+      `On the storm steppe of Vharra, Kael finally holds a bolt of lightning the right way, and a seam opens in the thunder and pulls him through. He wakes in the Crusher Yard, under a car door, at the bottom of the world. Ferra reaches down with a red gauntlet: "I don't reach for scrap." Rook steals her crane's heart to keep the Lantern Market's lamps lit, Kael chases him across the heaps, and Fenn, a hunter from home with a wolf made of lightning, ends the fight. Kael puts Rook's theft on his own bill. Ferra: "You stay. You work."`,
+      `High above, the Director of the Directorate reads the tear log: GATE TEST 41, one boy, living. "Count him."`,
+      `Interlude A, The Ark: Nyra is proud to be trusted with the hunt for the escaped Subject from the thunder tear.`] },
+    { n: 2, title: 'Deepline', cast: ['kael', 'rook', 'fenn', 'vex', 'bando', 'mako', 'vesna', 'dyna', 'fumi', 'ashka', 'thorne', 'nami', 'sen', 'sable', 'moro', 'vesper', 'maren'], text: [
+      `Ferra sends Kael out into the tunnels with Rook and Fenn. Vex throws him at a wall, then loses the rematch to his own crane magnet. Bando and Mako hit him from both sides over a crate that turns out to be a stolen water filter, and they end up sharing it. Kael tears a page out of Vesna's Red Ledger: "You owe me a page." Dyna blasts a tunnel open for fun. Through a grate above the Core Sump he sees a woman chained in fire and promises to come back. Thorne's dead sing of nine fallen worlds. Nami tests him in black water. Sen cuts his headband in two before he finishes saying hello.`,
+      `At night the Night Ward puts the Lantern Market's lamps out and comes for him. He does not run: Rook is behind him. Moro relights the lamps.`,
+      `Interlude B, The Furnace: Maren treats Ashka in the Core Sump and starts keeping her own count.`] },
+    { n: 3, title: 'The Surface', cast: ['kael', 'rook', 'fenn', 'tarek', 'hart', 'tor', 'yara', 'tarn', 'jax', 'pyra'], text: [
+      `Up the shafts on Fumi's boiler lift, into dust, wind and silver grass. Tarek's chain raiders hit Hart and Tor's caravan; Kael stands with the caravan and then understands why Tarek raids: the Sky's tithe drained the wells. A shot from a mile away misses him by a hair, because Fenn smelled the bow oil. Tarn races him for a bet and wins. At the Long Bar, Jax tells them about the Tournament of Three Layers, and that Deepline always loses. "Then we win once."`,
+      `Interlude C, One Arrow: Yara reports a miss, and passes the place where Pyra hides without looking at it, as she has for two years.`] },
+    { n: 4, title: 'The Hidden Village', cast: ['kael', 'brann', 'tor', 'garo', 'taro', 'ivo', 'oda', 'ume', 'kova', 'dune', 'brakk', 'hollis', 'pyra'], text: [
+      `Brann fights Kael in the snow without a word, and they end it at the same fire. In the village under the mountain Garo forges Kael an arm guard from Yara's arrowhead, Taro pushes him out of the ring laughing, Ivo trains before dawn, and Oda's bell rings at night for the first time ever. Hollis tells how the layers were one, and keeps his ledger of grievances. Brakk will not fight for anyone but the Surface. "Go up," says Hollis, "and see what you are fighting first."`,
+      `Interlude D, Ninety-Six Years: Oda and Hollis at the bell, at night, and who broke faith first.`] },
+    { n: 5, title: 'The Sky', cast: ['kael', 'gale', 'sora', 'kiri', 'zara', 'coda', 'isa', 'kestra', 'lin', 'pyra', 'aldric', 'elixa', 'nyra', 'isolde'], text: [
+      `The Paper Post kites them up the Skylift for the price of a letter. Zara sells Kael a sponsor's seat for the tournament. Coda sings the anthem with its last note going up. Isa shows him the Pact under glass and a seal that was re-cut ten years ago; nobody listens. Kestra and Lin test him on a rooftop, and Pyra warns him from the undercroft: the Ark takes people.`,
+      `The seat is a trap. In the Proving Hall Nyra fights him and hears that his lightning sings in a key the Engine does not know. He steps in front of Coda, Aldric lowers his sword for one breath, and they escape down the Skylift on Sora's kite.`,
+      `Interlude E, The Falcon Will Not Land: on the Ark that night, Isolde's falcon will not land on the Director's arm.`] },
+    { n: 6, title: 'The Pact of Three Layers', cast: ['kael', 'ferra', 'sable', 'sen'], text: [
+      `Back in Deepline: the Sky's closed gate, the Surface's tolls, the water that comes down last and dirty. Ferra takes Kael to Sable, who leads Deepline's team and needs three warriors and a reason to believe. Sable puts all her lightning into one hand and one point and beats him, and in losing he sees what his grandfather meant. She gives him a line, and names Deepline's best fighter: Sen.`] },
+    { n: 7, title: 'Under the Sakura', cast: ['kael', 'sen', 'nami'], text: [
+      `Under the sakura of the Rust Dojo Sen beats him again, and teaches him to stand still. In a spar Kael lands something new: a charge in the hand, a dash, one piercing strike. Storm Pierce. Nami joins as the third. The night before the tournament, three bedrolls and a lot of talking.`] },
+    { n: 8, title: 'The Tournament, Part One', cast: ['aldric', 'nyra', 'isolde', 'brakk', 'hollis', 'pyra', 'kael', 'sen', 'nami', 'rue'], text: [
+      `The Bowl. Three layers, three warriors each, the Directorate watching from a gold box on the Skylift cable. Aldric beats Nami, Pyra beats Isolde, Sen beats Brakk, then Nyra beats Sen inside one verse. Deepline has only Kael left, and the whole Bowl laughs. An attendant with a too-still face turns the scoreboard pegs.`] },
+    { n: 9, title: 'The Tournament, Part Two', cast: ['kael', 'hollis', 'pyra', 'nyra', 'aldric', 'rue'], text: [
+      `Kael walks out into the laughing and beats Hollis, then Pyra, then Nyra, then Aldric with Storm Pierce. Deepline 5. Champion. That night the water runs down to Deepline first.`,
+      `Interlude F, A Face of One's Own: Rue tries on Kael's face in a dark mirror, and it fits too well.`] },
+    { n: 10, title: 'Poison', cast: ['kael', 'rue', 'isolde', 'aldric', 'nyra', 'sen', 'nami', 'elixa', 'pell'], text: [
+      `Someone wearing the champion's face poisons Aurelia's air gardens. Aldric and Isolde come down to arrest him, and Kael and Isolde fight for real. Nyra stops it and checks: the poisoner hummed the anthem with the last note going down, and Kael cannot hum it at all. Elixa makes the antidote. Pell names the face-thief, and Rue runs for the Ark.`] },
+    { n: 11, title: 'The Convergence', cast: ['maren', 'pell', 'aldric', 'isolde', 'nyra', 'vesper', 'yara', 'elixa', 'kael', 'fumi', 'ashka', 'convergence'], text: [
+      `In Cryo Vault 9 Maren finds a sealed tank: Calder Sayle, the real Director, dead ten years. The Directorate breaks, one hero at a time. Kael keeps his promise first and pulls Ashka's chains out of the furnace. Then the climb up the Skylift; at the gate Aldric and Isolde have stepped aside, and they open the Engine room door from the inside. The Director is the Convergence, Vael's right arm. He falls, and Rue, wearing Hollis's face, opens the gate. The sky tears.`] },
+    { n: 12, title: 'Vael Descends', cast: ['vael', 'itsuki', 'vega', 'mira', 'corvin', 'lux', 'tessa', 'opal', 'apis', 'ryo', 'mika', 'noct', 'orin', 'hex', 'slick'], text: [
+      `The crown-ship comes down. Vael sends his thirteen warriors into the three layers and keeps Itsuki back: "You, last." Heroes are beaten and crowned. In the Ash Dunes a calm young man with crimson horns beats Kael with one move, and stops the crown that comes for him. "Not this one." Kael kneels all night.`] },
+    { n: 13, title: 'The Rescue', cast: ['kael', 'sen', 'nami', 'ferra', 'fenn', 'rook', 'hollis', 'brakk', 'aldric', 'nyra', 'isolde', 'pyra', 'sora', 'brann'], text: [
+      `In the morning Kael gets up and goes layer by layer. He does not beat Vael's warriors himself; he helps the people who do. Sen against Noct, Nami against Slick, Brann against Mika, Ferra against Hex, Fenn against Mira, Rook against Orin, Hollis against Apis, Brakk against Opal, Aldric against Vega, Nyra against Lux, Isolde against Ryo, Pyra against Tessa, Sora against Corvin. The muster gathers at the Crater.`,
+      `Interlude G, Water Runs Down: Vesna opens the Red Ledger's water to everyone, and Vex and Ferra fight back to back for the first time since they were kids.`] },
+    { n: 14, title: 'Itsuki', cast: ['itsuki', 'kael', 'vael'], text: [
+      `Itsuki alone against the muster. Element answers element; Storm Pierce, with every hero's light in Kael's hand, only makes him take them seriously. He rises in his second form and breaks them, and a black hole opens over the Crater. Then Vael turns on him, afraid of what he has become, and folds him away into the dark. "When I see you next, I will count."`] },
+    { n: 15, title: 'The Hollow Crown', cast: ['vael', 'kael', 'nyra', 'aldric', 'isolde', 'ashka', 'pell', 'rue', 'itsuki'], text: [
+      `The war across three layers. Every hero holds a place, and the defectors hold theirs. Vael comes down, and it is not Kael alone who breaks him; it is three layers that would not be divided. "Nine worlds. One false face was always enough. Yours would not hate each other." The crown cracks, and he flees. Morning in the Crusher Yard.`,
+      `Epilogue, Counting: somewhere in the dark, Itsuki counts inside the folded trap. On the crown-ship, Rue looks at her own empty mirror.`] }
+  ];
+})();

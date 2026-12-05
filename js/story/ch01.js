@@ -1,0 +1,195 @@
+'use strict';
+// Shattered Worlds - The Hollow Crown story mode, CHAPTER 1: OUT OF THE THUNDER (book/chapters/ch01.md).
+// Vael's candle (scene), the Vharra ridge (scene), then the Crusher Yard: Ferra's hand, the chase after Rook, the first
+// fight, Fenn's wolf, Ferra's deal; the fire at the half-light hour (scene), the Director's ledger (scene), and the
+// book's Interlude A as a reading page. The lines are cut down from the book's own. Plain ASCII (the pixel font).
+(function () {
+  const SW = window.SW, T = SW.tale;
+  if (!T || !T.chapter) return;
+  T.chapter(1, {
+    title: 'Out of the Thunder', place: 'Vharra, then the Crusher Yard', zone: 'yard', spawn: 'start', col: '#ffc040',
+    card: 'On the storm steppe of Vharra, a boy finally holds lightning the right way. The sky has other plans.',
+    after: 'A jacket, a debt, a brother who says he is not one, and a brother who says he is.',
+    abilities: ['double_jump'], xp: 150, creds: 40,
+    beats: [
+      { kind: 'card' },
+      { kind: 'scene', stage: 'crownship', lines: [
+        ['sys', 'There is no weather between worlds. There is only the dark, and a ship moving through it, and on the ship one candle.'],
+        ['sys', 'If you looked into the flame as long as Vael did, there were worlds in it.'],
+        ['sys', 'An orchard of grey trees over a world of graves, its keepers burning each other out.', { cue: 'w1' }],
+        ['sys', 'A world of water, laughing on its floating docks while the tide came over the last plank.', { cue: 'w2' }],
+        ['sys', 'A hive the size of a world, turning in one breath to sting its queen.', { cue: 'w3' }],
+        ['sys', 'A desert of new glass, and one small town standing in the middle of it.', { cue: 'w4' }],
+        ['sys', 'Two moons, and two peoples throwing stones at each other\'s moon.', { cue: 'w5' }],
+        ['sys', 'Bells that rang every hour for the rich, and then for no one.', { cue: 'w6' }],
+        ['sys', 'Day marching on night across a line in the dust, and the line breaking.', { cue: 'w7' }],
+        ['sys', 'Mirrors cracking. A crossroads of a thousand doors, and a man adding up a column and closing a book.', { cue: 'w8' }],
+        ['vael', 'They always do the first part themselves.', { cue: 'w9' }],
+        ['sys', 'The flame bent, and showed him a tenth. A gold city on pillars, a land of dust, tunnels full of small lamps, turned away from each other like sleepers in one bed.', { cue: 'w10' }],
+        ['vael', 'This one has done half my work.', { cue: null }],
+        ['vael', 'My right hand. Go down. Sit inside the cleverest head they have.', { set: { conv: true } }],
+        ['conv', 'And their heart? The burning one?'],
+        ['vael', 'Make it a door.'],
+        ['conv', 'Then it is on the ledger. I will keep the account myself.'],
+        ['vael', 'Take the girl.', { set: { rue: true } }],
+        ['rue', 'Can one with no face go?'],
+        ['vael', 'Only one with no face can.'],
+        ['rue', 'Then I\'ll pick one everybody knows. And after this world, I get my own. You said.'],
+        ['vael', 'After the next world.'],
+        ['rue', 'You said that last time.'],
+        ['vael', 'And I will say it again. Go.'],
+        ['sys', 'They went. By the door, where the light did not reach, a young man with crimson horns stood with his arms folded, five small lights turning round him. He asked nothing. His lips moved, as if he were counting.', { set: { gone: true, itsuki: true } }],
+        ['sys', 'Vael did not look at him. The candle flame leaned a little, away from the door, the way a flame leans from a draught.', { set: { lean: true } }]
+      ] },
+      { kind: 'scene', stage: 'ridge', lines: [
+        ['sys', 'Vharra. The storm steppe. The worst storm of the season, and a boy on the highest ridge with his arm in the air like an idiot.'],
+        ['hero', 'Come on! I\'m right here! I\'m the tall thing! Hit the tall thing!'],
+        ['granddad', 'KAEL! GET OFF THAT RIDGE, YOU LUMP OF GRISTLE!'],
+        ['hero', 'Can\'t hear you!'],
+        ['granddad', 'YOU CAN HEAR ME!'],
+        ['hero', 'Can\'t hear you over how good I\'m doing!'],
+        ['sys', 'Three storms, three times flat on his back. Lightning lives in the hand, the old man said. Not the sky. You keep reaching up. Close your fist on it.'],
+        ['sys', 'The bolt hit the kite. The light came down the line slow, a bead of amber, and this time he did not reach for it. He waited for it, the way you wait for a horse to come to you.', { set: { bolt: true } }],
+        ['sys', 'He closed his fist.', { set: { bolt: false, fist: true }, flash: '#ffd070', shake: 10, sfx: 'level' }],
+        ['hero', 'GRANDDAD! LOOK! I\'VE GOT IT! I\'M HOLDING IT RIGHT!'],
+        ['sys', 'Down in the hollow, the old man had stopped shouting. He was looking above Kael. The sky had a seam in it, and the light coming out of it was the colour of a bruise healing.', { set: { seam: true }, sfx: 'roar' }],
+        ['hero', 'No. Nope. No thank you.'],
+        ['granddad', 'HOLD IT IN THE HAND! WHATEVER HAPPENS! DON\'T LET GO OF IT!', { set: { pull: true } }],
+        ['sys', 'He did not let go of it. The seam closed over him like water.', { set: { gone: true }, flash: '#b48cff', shake: 14 }]
+      ] },
+      { kind: 'say', cast: { ferra: { dx: 3 } }, lines: [
+        ['sys', 'He woke because something was dripping on his face. A car door lay across his arm, cream, with a gold handle. Somebody had thrown it away.'],
+        ['hero', 'I know where I\'m from. And it does not smell like this.'],
+        ['ferra', 'You. Under the car door. Alive, or scrap?'],
+        ['hero', 'Alive! My name\'s Kael. I\'m nobody\'s scrap.'],
+        ['ferra', 'Alive\'s more trouble. Scrap doesn\'t talk back.'],
+        ['hero', 'I\'ll talk less.'],
+        ['ferra', 'You won\'t.'],
+        ['hero', 'No. Probably not.'],
+        ['ferra', 'I don\'t reach for scrap.'],
+        ['sys', 'She reached down with a red gauntlet, palm open. He took it, and she pulled, and he came up out of the rubbish into the Crusher Yard.'],
+        ['ferra', 'Everything that falls in my yard is my yard\'s. Rule one. Rule two: you eat if you work. Rule three: nobody touches the crusher but me.'],
+        ['hero', 'Who throws all this away?'],
+        ['ferra', 'Aurelia. The Sky. They drop everything down the chute. Old furniture, old machines, old servants. This is Deepline. Everything here was thrown away once. Including me.'],
+        ['sys', 'A sheet of tin bent itself round him, and rivets found their holes. A jacket, sleeveless. With a nail he scratched the storm-eye of his clan into the shoulder plate.'],
+        ['ferra', 'Don\'t scratch my tin.'],
+        ['hero', 'It\'s my tin. You said I\'m yours till I\'m paid off, so it\'s sort of yours, so I\'m decorating it for you.'],
+        ['ferra', 'I was four when I came down. Through a tear. Me and my father. I don\'t remember the sky.'],
+        ['hero', 'Well. I\'m not going to forget mine.'],
+        ['girl', 'Look at his fingers! Sparks! He\'s got sparks coming off him!'],
+        ['hero', 'Kael.'],
+        ['girl', 'Sparks.'],
+        ['ferra', 'That\'s your name down here now. Don\'t wear it out. Go and sort glass.']
+      ] },
+      { kind: 'goto', dx: 34, goal: 'Sort glass: head east across the Yard', lines: [
+        ['sys', 'At noon the crane\'s engine coughed twice and died. A boy came out of the engine shed holding a brass drum the size of a loaf of bread.'],
+        ['sys', 'Then a second boy came out holding a second brass drum. Then a third. They were the same boy.'],
+        ['rook', 'Ah.'],
+        ['hero', 'HEY! That\'s the crane\'s! Put it back!']
+      ] },
+      { kind: 'chase', who: 'rook', hops: [10, 14, 15, 16], goal: 'Catch the thief (he keeps slipping away)', lines: [
+        [['rook', 'Can\'t hear you!'], ['hero', 'YOU CAN HEAR ME!'], ['rook', 'Can\'t hear you over how good we\'re doing!']],
+        [['sys', 'Kael slapped his hand on a wall of car doors and the storm in his palm bit into the steel. He stuck. He climbed.'], ['rook', 'Oh, that\'s new! That\'s very new. Lads?']],
+        [['hero', 'Which one of you\'s real?'], ['rook', 'All of us!']],
+        [['rook', 'Swap out. Sorry. We\'re very sorry. We\'re also leaving.'], ['hero', 'No you\'re not.']]
+      ] },
+      { kind: 'learn', ids: ['spark_dart', 'breaker_rush'] },
+      { kind: 'say', lines: [
+        ['sys', 'There was a bent nail in his hand. The storm went into it, and it went across the gap like a little amber comet and knocked the drum out of the boy\'s hands.'],
+        ['rook', 'That was real! That one was the real one! Do you know how long it took us to get that out of the shed?'],
+        ['hero', 'About as long as it\'ll take you to put it back.'],
+        ['rook', 'Right. Right. Lads, pile on.']
+      ] },
+      { kind: 'duel', who: 'rook', title: 'THE FIRST FIGHT', rivalName: 'ROOK (ALL OF HIM)', diff: { easy: 0, medium: 0, hard: 1, nightmare: 1 }, goal: 'Beat Rook and all of his clones',
+        lose: [
+          ['rook', 'You stay down there! We like you! You\'ve got a nice face! We don\'t want to break it!'],
+          ['sys', 'Five boys on top of the stack. Five boys, one grin. Kael got up. (Talk to Rook to fight again.)']
+        ],
+        win: [
+          ['sys', 'A lamp swung on its wire and threw the boys\' shadows on the wall. Five boys. Four shadows. One of them was sweating, with a bleeding knuckle.'],
+          ['hero', 'Got you.'],
+          ['sys', 'They went down together in a pile of doors, Kael\'s arm round the boy\'s neck, the boy\'s knee in Kael\'s ribs.'],
+          ['hero', 'Give it UP!'],
+          ['rook', 'YOU give it up!'],
+          ['hero', 'I don\'t have anything!'],
+          ['rook', 'Then you\'ve got nothing to give up, so we win!']
+        ] },
+      { kind: 'say', cast: { rook: { dx: 2 }, fenn: { dx: 5 } }, lines: [
+        ['sys', 'The world went white and violet. Every hair on Kael\'s body stood up and his muscles locked. A wolf made of lightning stood over them, its paws on the car door across their chests.'],
+        ['sys', 'Behind it, a man came through the steam in a grey wolf-pelt hood. He did not look at the boy. He looked at the tin plate on Kael\'s shoulder.'],
+        ['fenn', 'Who scratched the storm-eye of Vharra on Deepline tin?'],
+        ['hero', 'Me. I did. So I don\'t forget which sky threw me out.'],
+        ['fenn', 'Storm clan.'],
+        ['hero', 'Yeah. Kael. Are you from home? Are you from Vharra?'],
+        ['fenn', 'Hunting clan. North camps. The day the tear took me, my wolf went for it. He came through. Most of him.'],
+        ['fenn', 'Fenn. I felt your thunder this morning. Up on the Surface. Came down.'],
+        ['hero', 'You came all the way down here to find me?'],
+        ['fenn', 'I came down to find the hole. You were in it.'],
+        ['rook', 'Excuse us. Sorry to interrupt the reunion. Big fan of the wolf. He\'s not on his own. Rook. We\'re Rook. We\'re his brother.'],
+        ['hero', 'Since when?'],
+        ['rook', 'Since about ten seconds ago. When you could have handed us to the wolf and didn\'t. We decide things fast. It saves time. Can you get off our chest?']
+      ] },
+      { kind: 'say', cast: { rook: { dx: 2 }, fenn: { dx: 5 }, ferra: { dx: -5, move: true } }, lines: [
+        ['sys', 'Ferra arrived the way a storm arrives: all at once, from the direction you were not watching. The scrap of the Yard rose off the floor round her like a wall.'],
+        ['ferra', 'That is my regulator.'],
+        ['rook', 'He\'s got it.'],
+        ['hero', 'I don\'t have it! It\'s on the floor!'],
+        ['ferra', 'The crane\'s dead. The crusher\'s got nothing to eat. Because a Lantern Cell rat walked into my engine shed and took the heart out of it. Again.'],
+        ['rook', 'The power ration\'s been cut. To the slum stations. Half the lamps in the Lantern Market went out last night. You know what comes down the old lines when the lamps go out. Moro\'s been keeping them going by hand. We were going to bring it back.'],
+        ['ferra', 'You said that about my good wrench.'],
+        ['sys', 'Kael found that he had stood up, and that he was standing between Ferra\'s wall of junk and Rook.'],
+        ['hero', 'He needs it more than your crane does.'],
+        ['ferra', 'Everyone down here needs something more than someone else does. That\'s what down here is. Move.'],
+        ['hero', 'No. Put it on me. His week. Whatever it costs. You said I\'m yours till I\'m paid off, so pay it off with me. I\'ll carry your forty tons on my back if I have to.'],
+        ['ferra', 'You don\'t know him.'],
+        ['hero', 'I know he\'s been stealing your stuff for lamps instead of for himself. That\'s a weird kind of thief. And I know he said he\'s my brother.'],
+        ['ferra', 'He says that to everyone.'],
+        ['rook', 'Not everyone.'],
+        ['sys', 'Ferra looked at Fenn, who said nothing at all, which seemed to be an answer. The wall of junk sank to the floor.'],
+        ['ferra', 'Seven hours alive in my yard and you\'re already in debt. You stay. You work. Rook: back in my shed in eight days, oiled. And you?'],
+        ['fenn', 'Till I know what tore the sky.'],
+        ['ferra', 'Then you work too. Hunt rats. They eat my wiring. Sparks. Glass.'],
+        ['rook', 'She likes you.'],
+        ['hero', 'She told me to sort glass.'],
+        ['rook', 'That\'s how you can tell.']
+      ] },
+      { kind: 'scene', stage: 'camp', lines: [
+        ['sys', 'There was no night in Deepline. There was only the hour when the lamps on the wires were turned down to half, and the crusher stopped groaning.'],
+        ['rook', '... and Sable runs the Cell, Sable\'s scary, don\'t tell her we said that, Moro does the lamps, Moro said thank you in his sleep. Twice. We counted. We\'ll take you. Tomorrow. Or the day after. Or...'],
+        ['sys', 'Rook was asleep. Fenn sat at the mouth of the tunnel with his back to the fire, facing the dark.'],
+        ['hero', 'Fenn. Can you go back? Through a tear. The other way.'],
+        ['fenn', 'No one has.'],
+        ['hero', 'No one\'s me.'],
+        ['hero', 'My granddad saw it happen. He told me not to let go. So I didn\'t. He\'ll think I\'m dead.'],
+        ['fenn', 'He saw you hold it. Lightning. In the hand. He\'ll think you did it right.'],
+        ['hero', 'Fell out of the sky, and found two brothers. Not a bad trade, this trash heap.'],
+        ['fenn', 'One brother.'],
+        ['hero', 'Two.'],
+        ['fenn', 'One. I\'m not your brother.'],
+        ['hero', 'You ran all day.'],
+        ['fenn', 'For the hole.'],
+        ['sys', 'Far down the tunnel, Rook\'s lamps burned on Ferra\'s stolen heart. Toward the end of the half-light hour, one went out. Then the next.', { set: { lampsOut: true } }],
+        ['sys', 'Then, slowly, as if someone had got up off a bench with a long sigh and gone along the platform with a taper, they came back on. Fenn did not wake the boy.', { set: { lampsBack: true } }]
+      ] },
+      { kind: 'scene', stage: 'office', lines: [
+        ['sys', 'High above all of it, the Halcyon Ark hung over the gold city. From its keel a cable ran down through Aurelia, through the Surface, through Deepline, to the burning heart of the world. People called it the Skylift. Most thought it was for lifting things.'],
+        ['sys', 'In a quiet room near the top of the Ark, the Director of the Directorate read a strip of paper for the fifth time.', { cue: 'log' }],
+        ['director', 'Living.', { set: { clerk: true } }],
+        ['clerk', 'Is that bad? Living.'],
+        ['director', 'Nothing living comes through the gate at full power. Not in nine worlds. The sum does not allow it.'],
+        ['clerk', 'Then the sum\'s wrong.'],
+        ['director', 'The sum is never wrong. The sum is incomplete. This boy is a number I do not have. Study him, and the door opens clean.'],
+        ['clerk', 'So we collect him?'],
+        ['director', 'The Directorate does not collect children who fall out of the sky. The Directorate rescues them. And when a rescued Subject escapes, the Directorate, regretfully, has to find him again.'],
+        ['clerk', 'He was never a Subject.'],
+        ['director', 'That entry is not in the books yet.', { cue: 'ledger' }],
+        ['director', 'Count him. Everything he does. Everyone he talks to.', { cue: null }],
+        ['clerk', 'I want that one. His face. This one doesn\'t fit. I want that one.'],
+        ['director', 'Not yet. When everyone knows it. Then it will be worth wearing.'],
+        ['sys', 'Far below, in the Crusher Yard, a boy rolled over in his sleep, and a wolf made of lightning lifted its head, and listened, and lay down again.']
+      ] },
+      { kind: 'page', page: 'A' },
+      { kind: 'end' }
+    ]
+  });
+})();
