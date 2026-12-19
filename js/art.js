@@ -208,7 +208,9 @@
       anims[n] = src.map(p => { frames.push(p); return frames.length - 1; });
     });
     const cols = 10, rows = Math.ceil(frames.length / cols), [c, x] = SW.canvas(cols * fw, rows * fh), head = makeHead(cfg);
-    frames.forEach((p, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); drawRig(x, cfg, p, fw, fh, head); x.restore(); });
+    // each frame is clipped to its own cell, one pixel in (room for the outline): a weapon or limb reaching past the cell
+    // used to paint into the next frame's cell, and that frame then showed a stray piece of weapon floating by the fighter
+    frames.forEach((p, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); if (art.clipFrames !== false) { x.beginPath(); x.rect(1, 1, fw - 2, fh - 2); x.clip(); } drawRig(x, cfg, p, fw, fh, head); x.restore(); });
     outline(c, x, cfg.outline || '#0a0a12');
     art.sheets[id] = { img: c, flash: whiten(c), fw, fh, cols, ox: fw / 2, oy: fh - 2, anims, head, cfg };
   }
@@ -216,7 +218,7 @@
     const names = Object.keys(anims), frames = [], map = {};
     names.forEach(n => { map[n] = anims[n].map(f => { frames.push(f); return frames.length - 1; }); });
     const cols = 8, rows = Math.ceil(frames.length / cols), [c, x] = SW.canvas(cols * fw, rows * fh);
-    frames.forEach((f, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); f(x); x.restore(); });
+    frames.forEach((f, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); if (art.clipFrames !== false) { x.beginPath(); x.rect(1, 1, fw - 2, fh - 2); x.clip(); } f(x); x.restore(); });
     outline(c, x, olc || '#0a0a12');
     art.sheets[id] = { img: c, flash: whiten(c), fw, fh, cols, ox: fw / 2, oy, anims: map };
   }
