@@ -5,6 +5,7 @@
   const SW = window.SW, L = SW.i18n; if (!L || !L.add) return;
   L.add('zh', {
     'Out of the Thunder': '雷落粉碎场', 'Deepline': '深线',
+    'J: next line    Esc: skip the scene': 'J：下一句    Esc：跳过这一幕', 'The Surface': '地表', 'Ash Road, the ridge, Mile Zero': '灰烬路、山脊、零里', 'Lost the Race': '跑输了',
     'Vharra, then the Crusher Yard': '瓦拉，然后是粉碎场', 'Vex\'s yard, the Drowned Line, the Lantern Market': '维克斯废料场、溺线、灯笼市集',
     'Chapter {0}: {1}': '第{0}章：{1}', 'CHAPTER {0}': '第{0}章', 'END OF CHAPTER {0}': '第{0}章 完', 'Next: Chapter {0}, {1}': '下一章：第{0}章 {1}',
     'Chapter {0} comes in a later build. Your game is saved.': '第{0}章会在以后的版本里推出。进度已保存。', 'Chapter {0} comes in a later build. Free roam.': '第{0}章会在以后的版本里推出。可自由探索。',

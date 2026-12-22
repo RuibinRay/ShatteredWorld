@@ -93,7 +93,7 @@
   MV.drawSub = (c, sub) => { if (sub.lines) return true; return false; };   // (Chinese: the film's own subtitle; English: drawn above)
 
   // ================= the music: the film's moods on the game's own tracks =================
-  const MOOD = { void: 'tether', lore: 'roots', vael: 'crater', dread: 'crater', rain: 'dunes', hit: 'boss', battle: 'boss', threat: 'boss', tension: 'glow', calm: 'slums', home: 'slums', sky: 'underside' };
+  const MOOD = { void: 'tether', lore: 'roots', vael: 'crater', dread: 'crater', rain: 'dunes', hit: 'boss', battle: 'boss', threat: 'boss', tension: 'glow', calm: 'slums', home: 'slums', sky: 'underside', arrival: 'dunes', montage: 'glow', resolve: 'roots' };
   SP.music = function (mood) {
     this.cues.push({ t: this.t / 60, mood }); const A = SW.audio, id = MOOD[mood];
     if (id && A.tracks[id]) A.music(id); else A.track = null;   // silence

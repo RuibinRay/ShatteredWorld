@@ -157,6 +157,7 @@
   // the beats that are played, their sets, and where Kael comes in. The set is up before the picture is: right after the
   // area is loaded, and again after a game over
   const AT = { cart: ['rules', 520], vexbout: ['vexday', 1490], middle: ['dock', 520], vexboss: ['vexnight', 1500], squad: ['night', 236], vesper: ['night', 290] };
+  C.SETS = SETS; C.AT = AT;   // (the later chapters add theirs)
   const _zu = SW.Zone.prototype.update;
   SW.Zone.prototype.update = function () {
     if (this === G.zone && G.scene === 'play') {
