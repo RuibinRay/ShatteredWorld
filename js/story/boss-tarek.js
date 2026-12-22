@@ -4,7 +4,7 @@
 //   THE CHAIN      thrown high: hold S toward it and it stops in Kael's palm (Magnet Grip); then J sends the storm down it.
 //                  thrown low, for the ankle: jump it, or be dragged in to the sickle and the knee (J, J, J: tear loose).
 //   THE WHEEL      the iron whirls round him: fists do not get through, but iron loves lightning: a dart (U) or a Breaker
-//                  Rush (S + U) lights the whole chain, and him.
+//                  Rush (I) lights the whole chain, and him.
 //   half his health down: both throws one after the other, quicker, and the wheel walks.
 //   the last throw: nothing hurts him any more; the chain has to be caught. Then the sky comes down on it.
 // Losing starts again at the half reached (state.tale.tarek); he tires a little after each loss.

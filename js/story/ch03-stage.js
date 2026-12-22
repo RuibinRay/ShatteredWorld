@@ -115,7 +115,7 @@
       s.rook = stand(st, 'rook', 484, {}); s.fenn = stand(st, 'fenn', 506, {}); s.boy = stand(st, 'kid', BOY0, { pose: 'prone' });
       s.men = [ChainMan.at(st, 768, 'bandit', { cool: 40 }), ChainMan.at(st, 900, 'juniper', {})]; s.pull = ChainMan.at(st, 1062, 'scavenger', { haul: 1, hp: 30 }); s.men.concat(s.pull).forEach(e => z.add(e));
       s.arrow = mine(st, { x: 0, y: 0, front: true, update() { }, draw(c, cam) { if (s.won) return; const x = Math.round(s.pull.x - cam.x), y = Math.round(s.pull.y - 62 - cam.y - Math.abs(Math.sin(SW.frame * 0.08)) * 5); if (x > SW.W - 14) { SW.text(c, '>', SW.W - 14, 120, GOLD); return; } for (let i = 0; i < 5; i++) { R(c, '#05060c', x - 6 + i, y + i, 13 - i * 2, 2); R(c, GOLD, x - 5 + i, y + i, 11 - i * 2, 1); } } });
-      G.toast(W('Breaker Rush: hold S, press U', '破阵冲：按住 S，再按 U'), GOLD);
+      G.toast(W('Breaker Rush: press I', '破阵冲：按 I'), GOLD);
     },
     tick(z) {
       const s = T.run.st, st = s.st; if (!st) return; const k = s.k;

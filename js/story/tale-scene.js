@@ -181,7 +181,7 @@
     txt(ctx, c.title.toUpperCase(), W / 2, 62, '#ffffff', { align: 'center' });
     let y = 92;
     if (c.after) { SW.wrap(c.after, 380).forEach(l => { txt(ctx, l, W / 2, y, '#c8ccd8', { align: 'center', raw: true }); y += 11; }); y += 8; }
-    (o.opened || []).forEach(s => { txt(ctx, s, W / 2, y, '#f5c542', { align: 'center', raw: true }); y += 12; });
+    (o.opened || []).forEach(s => { txt(ctx, s, W / 2, y, '#f5c542', { align: 'center' }); y += 12; });
     txt(ctx, 'Hero Stories > The Book: the chapter ' + n + ' page is open.', W / 2, y + 4, '#8fd3ff', { align: 'center' }); y += 24;
     txt(ctx, nx ? 'Next: Chapter ' + (n + 1) + ', ' + nx.title : 'Chapter ' + (n + 1) + ' comes in a later build. Your game is saved.', W / 2, y, '#e8d8ff', { align: 'center' });
     if (o.t > 30 && SW.frame % 40 < 26) txt(ctx, 'J / Enter: continue', W / 2, 240, '#8a92b8', { align: 'center' });
