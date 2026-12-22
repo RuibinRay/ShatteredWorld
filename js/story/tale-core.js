@@ -236,6 +236,7 @@
   function sceneLine(o) { return o.lines[o.i]; }
   function ovUpdate() {
     const o = T.ov; o.t++;
+    if (T.OV && T.OV[o.kind]) { T.OV[o.kind].update(o); return; }   // (js/film/film-play.js)
     const okk = I.ok() || I.hit('jump'), up = I.held('up'), down = I.held('down');
     if (o.kind === 'card' || o.kind === 'end') { if (o.t > 20 && okk) { sfx('select'); closeOv(); } return; }
     if (o.kind === 'page') {
