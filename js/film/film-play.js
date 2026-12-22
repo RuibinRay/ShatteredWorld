@@ -19,13 +19,14 @@
 
   // ================= words =================
   const NAMES = { sys: '', director: 'THE DIRECTOR', convergence: 'THE CONVERGENCE', vael: 'LORD VAEL', soldier: 'HOLLOW SOLDIER', agent: 'HALCYON AGENT', citizen: 'CITIZEN', crowd: 'EVERYONE', all: 'EVERYONE' };
-  const _name = MV.nameOf;
+  const _nm = MV.nameOf, _name = id => { const n = String(_nm(id)); return CJK.test(n) ? n : L.tr(n); };   // the heroes' Chinese names are in the game's own dictionary
   MV.nameOf = id => (zh() ? _name(id) : id in NAMES ? NAMES[id] : D.heroes[id] ? String(D.heroes[id].name).toUpperCase() : id);
   const heroNames = s => s.replace(/\{([a-z0-9]+)\}/g, (m, id) => (zh() ? _name(id === 'hero' ? 'kael' : id) : D.heroes[id === 'hero' ? 'kael' : id] ? D.heroes[id === 'hero' ? 'kael' : id].name : m));
   MV.tr = s => {
     s = String(s);
     if (zh()) return heroNames(s);
     if (s in F.table) return heroNames(F.table[s]);
+    if (CJK.test(s)) { const LN = SW.finisherLines || {}; for (const id in LN) for (const l of LN[id]) if (l[3] === s) return (F.table[s] = l[0]); }   // a hero's finishing line: the game has it in English
     if (CJK.test(s)) F.miss[s] = 1; return heroNames(s);
   };
   // big words on the picture (cards, place names, the papers): the pixel font in English
@@ -92,7 +93,7 @@
   MV.drawSub = (c, sub) => { if (sub.lines) return true; return false; };   // (Chinese: the film's own subtitle; English: drawn above)
 
   // ================= the music: the film's moods on the game's own tracks =================
-  const MOOD = { void: 'tether', lore: 'roots', vael: 'crater', dread: 'crater', rain: 'dunes', hit: 'boss', battle: 'boss', threat: 'boss', tension: 'glow', calm: 'slums', sky: 'underside' };
+  const MOOD = { void: 'tether', lore: 'roots', vael: 'crater', dread: 'crater', rain: 'dunes', hit: 'boss', battle: 'boss', threat: 'boss', tension: 'glow', calm: 'slums', home: 'slums', sky: 'underside' };
   SP.music = function (mood) {
     this.cues.push({ t: this.t / 60, mood }); const A = SW.audio, id = MOOD[mood];
     if (id && A.tracks[id]) A.music(id); else A.track = null;   // silence

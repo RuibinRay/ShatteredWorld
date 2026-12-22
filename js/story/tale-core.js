@@ -410,7 +410,7 @@
   // ================= chapters: start, finish =================
   function setupMission(n) {
     const c = T.chapters[n];
-    if (!c) { G.state.mission = null; return; }
+    if (!c) { D.missions['TL' + n] = { id: 'TL' + n, title: 'Chapter ' + n, xp: 0, creds: 0, next: null, steps: [{ id: 'goal', t: 'Chapter ' + n + ' comes in a later build. Free roam.' }] }; G.state.mission = 'TL' + n; return; }
     D.missions['TL' + n] = { id: 'TL' + n, title: 'Chapter ' + n + ': ' + c.title, xp: 0, creds: 0, next: null, steps: [{ id: 'goal', get t() { return T.goal(); } }] };
     G.state.mission = 'TL' + n;
   }
@@ -528,8 +528,8 @@
       if (L && L.ui) { ui.panel(ctx, 96, y + 4, 34, 40, HR[HERO].color, 0.9); L.ui.face(ctx, HERO, 97, y + 5, 32, 38); }
       txt(ctx, f.chap, 138, y + 6, '#ffffff', { raw: true });
       txt(ctx, f.place, 138, y + 18, '#c8ccd8', { raw: true });
-      txt(ctx, f.level + '    Played ' + f.time, 138, y + 30, '#8a92b8', { raw: true });
-      txt(ctx, 'Saved ' + f.saved, W - 48, y + 6, '#5a6078', { align: 'right', raw: true });
+      txt(ctx, f.level + '    ' + SW.i18n.tr('Played') + ' ' + f.time, 138, y + 30, '#8a92b8', { raw: true });
+      txt(ctx, SW.i18n.tr('Saved') + ' ' + f.saved, W - 48, y + 6, '#5a6078', { align: 'right', raw: true });
     }
     const s = T.slot(SL.sel + 1);
     if (SL.ask) {
