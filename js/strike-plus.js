@@ -142,6 +142,18 @@
       const rm = R * (1 + push); const [x0, x1, y0, y1] = reach(x - R - 1, x + rm + 1, y - R - 1, y + R + 1);
       for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) { const dx = px - x, dy = py - y, r = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx), i = a / (PI * 2) * n + 0.5 + n, c0 = floor(i), f = abs(i - c0 - 0.5) * 2, sp = 1 - f, L = R * (0.42 + 0.75 * h2(c0 % n, q.sd)) * (1 + push * Math.max(0, cos(a))) * k * (0.34 + 0.66 * Math.pow(sp, 1.25)); if (r > L) continue; const s = r / L; if (s < q.t * 1.9 - 0.2) continue; const c = q.t < 0.16 && s < 0.5 ? 4 : q.m(1 - s * 0.5, sp * 1.5 - 0.5, px, py, q.t * 0.7, q.sd); if (c) idx[py * BW + px] = c; }
     },
+    // solid picture parts (js/skill-show.js): closed outlines filled even-odd in colour c; g 0-1 how far it has crumbled
+    // cut [a, b, d, e]: only where e * (a x + b y - d) > 0, for a picture sliced in two
+    fill(cs, c, g, sd, cut) {
+      let ax = 1e9, bx = -1e9, ay = 1e9, by = -1e9; for (const p of cs) for (const q of p) { if (q[0] < ax) ax = q[0]; if (q[0] > bx) bx = q[0]; if (q[1] < ay) ay = q[1]; if (q[1] > by) by = q[1]; }
+      if (bx < 1 || by < 1 || ax > BW - 2 || ay > BH - 2) return; const [x0, x1, y0, y1] = reach(ax, bx, ay, by), xs = [];
+      for (let y = y0; y <= y1; y++) {
+        const yy = y + 0.5; xs.length = 0;
+        for (const p of cs) for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > yy) !== (b[1] > yy)) xs.push(a[0] + (yy - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+        xs.sort((u, v) => u - v);
+        for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(x0, Math.round(xs[k])), e = Math.min(x1, Math.round(xs[k + 1]) - 1); x <= e; x++) if ((!cut || cut[3] * (cut[0] * x + cut[1] * y - cut[2]) > 0) && (!g || vn(x / 3.2 + sd, y / 3.2) * 0.75 + h2(x >> 1, (y >> 1) + sd) * 0.25 > g)) idx[y * BW + x] = c;
+      }
+    },
     // a hoop, w thick, broken up by the matter
     hoop(q, x, y, r, w, ky) {
       ky = ky || 1; const [x0, x1, y0, y1] = reach(x - r - w, x + r + w, y - (r + w) * ky, y + (r + w) * ky);

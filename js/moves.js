@@ -74,7 +74,7 @@
     kiri: 'wind', tarn: 'hit', maren: 'ice', yara: 'light', brann: 'hit' };
   // assets/fx/list.json names the strips that exist (tools/fit-fx.ps1 writes it), so a game without them asks for one file, not ten
   try { fetch('assets/fx/list.json').then(r => (r.ok ? r.json() : [])).then(list => list.forEach(n => { if (FXNAMES.indexOf(n) < 0) return; const im = new Image(); im.onload = () => { art.bg['fx_' + n] = im; }; im.src = 'assets/fx/fx_' + n + '.png'; })).catch(() => {}); } catch (e) { /* no fetch: no effect art */ }
-  function strip(name, x, y, size) { if (name && art.bg['fx_' + name] && strips.length < 24) strips.push({ name, x, y, size: size || 48, t: 0 }); }
+  function strip(name, x, y, size) { if (SW.skillShow && SW.skillShow.own(name, x, y, size)) return; if (name && art.bg['fx_' + name] && strips.length < 24) strips.push({ name, x, y, size: size || 48, t: 0 }); }
   const elem = () => (G.state && ELEM[G.state.hero]) || 'hit';
   const _zd = SW.Zone.prototype.draw; SW.Zone.prototype.draw = function (ctx, cam, g) {
     _zd.call(this, ctx, cam, g);

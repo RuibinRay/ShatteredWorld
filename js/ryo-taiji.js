@@ -95,7 +95,7 @@
     if (v) v.render = (ctx, x, y, t) => {
       t = typeof t === 'number' ? t : (v.t || 0);
       const rr = Math.max(2, 30 - t * 0.75), an = t * 0.3;
-      if (t < 34) { orb(ctx, x + Math.cos(an) * rr, y - 20 + Math.sin(an) * rr * 0.5, 5, true, t); orb(ctx, x - Math.cos(an) * rr, y - 20 - Math.sin(an) * rr * 0.5, 5, false, t); }
+      if (t < 34) { orb(ctx, x + Math.cos(an) * rr, y - 20 + Math.sin(an) * rr * 0.5, 9, true, t); orb(ctx, x - Math.cos(an) * rr, y - 20 - Math.sin(an) * rr * 0.5, 9, false, t); }
       if (t >= 30) { const k = (t - 30) / 10; taiji(ctx, x, y - 20, 8 + k * 10, t * 0.4, 1 - ease((k - 0.6) / 0.4), true); if (t >= 38) { ctx.save(); ctx.globalAlpha *= 0.8; for (let i = 0; i < 12; i++) { const a2 = i / 12 * PI * 2; art.line(ctx, i % 2 ? C.gold : C.gold2, R(x + Math.cos(a2) * 18), R(y - 20 + Math.sin(a2) * 18), R(x + Math.cos(a2) * 30), R(y - 20 + Math.sin(a2) * 30), 1); } ctx.restore(); } }
     };
     return r;

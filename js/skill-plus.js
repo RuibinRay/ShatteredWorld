@@ -65,7 +65,7 @@
       return r;
     };
   });
-  const lookOf = (id, slot) => SP.lookOf(id, slot);
+  const lookOf = (id, slot) => (SW.skillShow ? SW.skillShow.lookOf : SP.lookOf)(id, slot);
   const SLOTN = { u: 0, su: 1, i: 2, si: 3, wo: 4 };
   function push(o) { fx.list.push(Object.assign({ vx: 0, vy: 0, g: 0 }, o)); }
 
@@ -146,6 +146,7 @@
     for (const q of fx.list) {
       if (q.k !== 'KPC' && q.k !== 'KPW' && q.k !== 'KPF' && q.k !== 'KPH' && q.k !== 'KPM') continue;
       const t = 1 - q.life / q.max, m = { m: q.L.m, t, sd: q.sd }, X = R(q.x - cam.x), Y = R(q.y - cam.y), al = t > 0.75 ? 1 - (t - 0.75) * 2.4 : 1;
+      if (q.k === 'KPH' && q.slot >= 0 && SW.skillShow && SW.skillShow.on) continue;   // js/skill-show.js lands the hero's own emblem instead
       begin();
       if (q.k === 'KPC') { const o = q.own, on = o && !o.dead && abs(o.x - q.x) < 30; CAST[q.f](m, q.z, t); stamp(ctx, q.L.pal, on ? R(o.x - cam.x) : X, on ? R(o.y - cam.y) : Y, BX, BY, q.face < 0, true, al * 0.92); }
       else if (q.k === 'KPM') { const o = q.own; if (!q.still && o && !o.dead) { q.x = o.x; q.y = o.y; } m.seed = q.seed; m.r = i => rnd(q.seed, i); MARK[q.m](m, q.sz, t); stamp(ctx, q.L.pal, R(q.x - cam.x), R(q.y - cam.y), BX, BY, q.face < 0, true, al * 0.95); }
