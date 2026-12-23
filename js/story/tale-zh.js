@@ -6,6 +6,7 @@
   L.add('zh', {
     'Out of the Thunder': '雷落粉碎场', 'Deepline': '深线',
     'J: next line    Esc: skip the scene': 'J：下一句    Esc：跳过这一幕', 'The Surface': '地表', 'Ash Road, the ridge, Mile Zero': '灰烬路、山脊、零里', 'Lost the Race': '跑输了',
+    'The Sky': '天空', 'The Skylift, the Noble Ring, the Proving Hall': '天梯、贵族环、论证厅', 'Paper Cranes': '纸鹤', 'Up the Skylift': '顺着天梯上去', 'The Falcon Will Not Land': '隼不肯落下',
     'The Hidden Village': '隐村', 'The northern rim, the Hidden village, the Glowwild': '北缘、隐村、荧野', 'A Draw in the Snow': '雪地里的平局', 'The Surface Fights for the Surface': '地表为地表而战',
     'Vharra, then the Crusher Yard': '瓦拉，然后是粉碎场', 'Vex\'s yard, the Drowned Line, the Lantern Market': '维克斯废料场、溺线、灯笼市集',
     'Chapter {0}: {1}': '第{0}章：{1}', 'CHAPTER {0}': '第{0}章', 'END OF CHAPTER {0}': '第{0}章 完', 'Next: Chapter {0}, {1}': '下一章：第{0}章 {1}',
