@@ -6,6 +6,7 @@
   L.add('zh', {
     'Out of the Thunder': '雷落粉碎场', 'Deepline': '深线',
     'J: next line    Esc: skip the scene': 'J：下一句    Esc：跳过这一幕', 'The Surface': '地表', 'Ash Road, the ridge, Mile Zero': '灰烬路、山脊、零里', 'Lost the Race': '跑输了',
+    'Under the Sakura': '樱下', 'The end of the old line, the water station': '旧线尽头、深线水站',
     'The Three-Layer Pact': '三层之约', 'The Skylift fence, Deepline, the Lantern Cell, the old line': '天梯围栏、深线、灯笼组、旧线',
     'The Sky': '天空', 'The Skylift, the Noble Ring, the Proving Hall': '天梯、贵族环、论证厅', 'Paper Cranes': '纸鹤', 'Up the Skylift': '顺着天梯上去', 'The Falcon Will Not Land': '隼不肯落下',
     'The Hidden Village': '隐村', 'The northern rim, the Hidden village, the Glowwild': '北缘、隐村、荧野', 'A Draw in the Snow': '雪地里的平局', 'The Surface Fights for the Surface': '地表为地表而战',
