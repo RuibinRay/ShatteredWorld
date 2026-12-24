@@ -154,7 +154,7 @@
     '三层大比': 'THE TOURNAMENT',
     '……': '...',
     '胜': 'WIN',
-    '第八轮': 'ROUND 8',
+    '第八轮': 'RD 8',
     '天空层': 'SKY',
     'MORO  对  ALDRIC': 'MORO  VS  ALDRIC',
     '天空层 胜出': 'THE SKY WINS',
