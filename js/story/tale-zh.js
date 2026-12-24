@@ -9,6 +9,7 @@
     'Under the Sakura': '樱下', 'The end of the old line, the water station': '旧线尽头、深线水站',
     'The Tournament, Part One': '大比·上', 'The Stone Bowl': '石碗',
     'The Tournament, Part Two': '大比·下',
+    'Poison': '毒', 'Deepline, Aurelia, the bottom of the Skylift': '深线、奥蕾莉亚、天梯底站',
     'The Three-Layer Pact': '三层之约', 'The Skylift fence, Deepline, the Lantern Cell, the old line': '天梯围栏、深线、灯笼组、旧线',
     'The Sky': '天空', 'The Skylift, the Noble Ring, the Proving Hall': '天梯、贵族环、论证厅', 'Paper Cranes': '纸鹤', 'Up the Skylift': '顺着天梯上去', 'The Falcon Will Not Land': '隼不肯落下',
     'The Hidden Village': '隐村', 'The northern rim, the Hidden village, the Glowwild': '北缘、隐村、荧野', 'A Draw in the Snow': '雪地里的平局', 'The Surface Fights for the Surface': '地表为地表而战',
