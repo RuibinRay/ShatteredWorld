@@ -11,6 +11,7 @@
     'The Tournament, Part Two': '大比·下',
     'Poison': '毒', 'Deepline, Aurelia, the bottom of the Skylift': '深线、奥蕾莉亚、天梯底站',
     'The Convergence': '交汇', 'Cryo Vault 9, the Core Sump, the Halcyon Ark': '九号冷库、核心沉井、哈尔西恩方舟',
+    'Vael Descends': '维尔降临', 'The Ark, the three layers, the Ash Dunes': '方舟、三层、灰烬沙丘',
     'The Three-Layer Pact': '三层之约', 'The Skylift fence, Deepline, the Lantern Cell, the old line': '天梯围栏、深线、灯笼组、旧线',
     'The Sky': '天空', 'The Skylift, the Noble Ring, the Proving Hall': '天梯、贵族环、论证厅', 'Paper Cranes': '纸鹤', 'Up the Skylift': '顺着天梯上去', 'The Falcon Will Not Land': '隼不肯落下',
     'The Hidden Village': '隐村', 'The northern rim, the Hidden village, the Glowwild': '北缘、隐村、荧野', 'A Draw in the Snow': '雪地里的平局', 'The Surface Fights for the Surface': '地表为地表而战',
