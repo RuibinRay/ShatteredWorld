@@ -31,10 +31,16 @@
   function shape(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
   function paint(ctx, fill, line) { ctx.fillStyle = fill; ctx.fill(); if (line) { ctx.strokeStyle = line; ctx.stroke(); } }
   function crack(ctx, pts, w) { ctx.save(); ctx.strokeStyle = C.crack; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); ctx.restore(); }
+  const SB = n => SW.beasts && SW.sculpt && SW.beasts[n];   // the sculpted dragon (js/beasts4.js), looked up when it is drawn
   // head(ctx, x, y, s, dir, { jaw 0-1, rot (negative = nose up), a, t }): the neck joint at (x, y), the snout s pixels ahead
   function head(ctx, x, y, s, dir, o) {
     o = o || {};
     if (s < 4) return;
+    if (SB('dragonHead')) {   // sculpted: js/beasts4.js
+      SW.sculpt.blit(ctx, SW.beasts.dragonHead(s, o), x, y, dir, o.a);
+      if (o.glow !== false) art.glow(ctx, Math.round(x + dir * Math.cos(o.rot || 0) * s * 0.46), Math.round(y + Math.sin(o.rot || 0) * s * 0.46 - s * 0.19), Math.max(3, Math.round(s * 0.08)), C.eye, 0.25);
+      return;
+    }
     const jaw = clamp01(o.jaw === undefined ? 0.8 : o.jaw), ja = jaw * 0.8, ca = Math.cos(ja), sa = Math.sin(ja), hx = 0.3, hy = 0.04;
     const J = (px, py) => [hx + px * ca - py * sa, hy + px * sa + py * ca];
     ctx.save();
@@ -91,6 +97,7 @@
   // a plate of rock for the body: r the size, k a seed, up the spine side (0 none)
   function chunk(ctx, x, y, r, k, spine, dir) {
     if (r < 1.5) return;
+    if (SB('rock')) { SW.sculpt.blit(ctx, SW.beasts.rock(r * 1.08, k, { spine, crack: hash(k, 3) > 0.55 && r > 4 }), x, y, dir || 1); return; }
     const n = 7, pts = [];
     for (let i = 0; i < n; i++) { const a = i / n * PI * 2, rr = r * (0.82 + 0.3 * hash(k, i)); pts.push([x + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr]); }
     if (spine) { const sh = r * (1.1 + 0.5 * hash(k, 9)); shape(ctx, [[x + dir * r * 0.5, y - r * 0.7], [x - dir * r * 0.9, y - r * 0.6 - sh], [x - dir * r * 0.2, y - r * 0.4]]); paint(ctx, C.mid, C.dark); }
@@ -102,6 +109,7 @@
   // a clawed leg hanging from the body at (x, y)
   function leg(ctx, x, y, s, dir, t) {
     const sw = Math.sin(t * 0.3) * 0.3;
+    if (SB('dragonLeg')) { SW.sculpt.blit(ctx, SW.beasts.dragonLeg(s, sw), x, y, dir); return; }
     ctx.save(); ctx.translate(x, y); ctx.scale(dir < 0 ? -1 : 1, 1); ctx.rotate(sw);
     ctx.lineWidth = 1; shape(ctx, [[-s * 0.25, 0], [s * 0.25, 0], [s * 0.35, s * 0.8], [s * 0.05, s * 0.85]]); paint(ctx, C.mid, C.dark);
     ctx.fillStyle = C.tooth; for (let i = 0; i < 3; i++) { shape(ctx, [[s * (0.02 + i * 0.13), s * 0.82], [s * (0.1 + i * 0.13), s * 0.82], [s * (0.14 + i * 0.13), s * 1.1]]); ctx.fill(); }
@@ -134,6 +142,7 @@
 
   // ================= U: Boulder Toss: a carved Warden stone =================
   function wardenStone(ctx, x, y, r, rot, t) {
+    if (SB('rock')) { const g = 0.6 + 0.4 * Math.sin(t * 0.4); SW.sculpt.blit(ctx, SW.beasts.rock(r * 1.1, 5, { rune: g > 0.75 ? 2 : 1, rot }), x, y, 1); art.glow(ctx, Math.round(x), Math.round(y), Math.round(r * 1.2), C.crack, 0.1 * g); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineWidth = 1;
     const pts = []; for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, rr = r * (0.85 + 0.25 * hash(5, i)); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
     shape(ctx, pts); paint(ctx, C.stone, C.dark);
@@ -178,6 +187,7 @@
       s.draw = function (ctx, cam) {
         if (this.t % 3 === 0 && sp[sp.length - 1] !== this.t) sp.push(this.t);
         const fang = (x, y, w, h, lean, col) => {
+          if (SB('spire')) { const c = SW.beasts.spire(w * 1.15, h, lean, Math.round(w + lean), { root: w > 4 }); if (c) SW.sculpt.blit(ctx, c, x, y, 1); return; }
           ctx.lineWidth = 1; shape(ctx, [[x - w, y], [x - w * 0.6, y - h * 0.55], [x + lean, y - h], [x + w * 0.7, y - h * 0.45], [x + w, y]]); paint(ctx, col, C.dark);
           shape(ctx, [[x - w * 0.6, y], [x - w * 0.35, y - h * 0.5], [x + lean, y - h], [x - w * 0.1, y]]); paint(ctx, C.hi);
           art.rect(ctx, C.crack, Math.round(x - w * 0.5), Math.round(y - 1), Math.round(w), 1);
@@ -208,6 +218,7 @@
       vis.render = (ctx, x, y, t) => {
         const hh = Math.round(58 * Math.min(1, t / 5) * (t > 28 ? (34 - t) / 6 : 1)); if (hh < 2) return;
         ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 120, 120, 120); ctx.clip();
+        if (SB('monolith')) SW.sculpt.blit(ctx, SW.beasts.monolith(hh, Math.sin(t * 0.5) > 0.3 ? 2 : 1), x, y, 1); else {
         ctx.lineWidth = 1;
         shape(ctx, [[x - 12, y], [x - 13, y - hh * 0.7], [x - 8, y - hh], [x + 6, y - hh + 3], [x + 12, y - hh * 0.6], [x + 11, y]]); paint(ctx, C.stone, C.dark);
         shape(ctx, [[x - 12, y], [x - 13, y - hh * 0.7], [x - 8, y - hh], [x - 5, y - hh], [x - 7, y - hh * 0.6], [x - 6, y]]); paint(ctx, C.light);
@@ -216,6 +227,7 @@
         const g = 0.6 + 0.4 * Math.sin(t * 0.5);   // the Warden runes down its face
         ctx.strokeStyle = 'rgba(255,190,90,' + g.toFixed(2) + ')'; ctx.lineWidth = 1;
         for (let j = 12; j < hh - 6; j += 14) { ctx.beginPath(); ctx.moveTo(x - 3, y - j); ctx.lineTo(x + 1, y - j - 5); ctx.lineTo(x + 3, y - j); ctx.moveTo(x, y - j - 8); ctx.lineTo(x, y - j - 1); ctx.stroke(); }
+        }
         ctx.restore();
         if (hh > 30) head(ctx, x + dir * 6, y - hh * 0.62, 30, dir, { jaw: 0.6 + 0.4 * Math.sin(t * 0.45), rot: -0.1 });   // the dragon bursts from its face
         if (t % 2 === 0 && t > 5 && t < 29) part(x - dir * 10, y - 2, '#c8a878', -dir * rand(0.5, 2), -rand(0.5, 2), 16, 3);   // the furrow it ploughs

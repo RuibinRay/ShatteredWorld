@@ -89,7 +89,7 @@
     }
     poly(c, [[-s * 0.34, 0], [0, -s * 0.09], [s * 0.36, 0], [0, s * 0.09]], C.d0); ell(c, s * 0.34, 0, s * 0.08, s * 0.08, C.g);
   }
-  function moth(ctx, x, y, s, t, dir, tilt) { PX.sprite(ctx, x, y, s * 2.4, s * 2.4, c => { c.scale(dir, 1); c.rotate(tilt || 0); mothVec(c, s, Math.abs(Math.sin(t * 0.9)), t); }, { pal: PAL }); }
+  function moth(ctx, x, y, s, t, dir, tilt) { if (SW.beasts && SW.beasts.moth) { SW.sculpt.blit(ctx, SW.beasts.moth(s, { open: Math.abs(Math.sin(t * 0.9)), rot: tilt }), x, y, dir); return; } PX.sprite(ctx, x, y, s * 2.4, s * 2.4, c => { c.scale(dir, 1); c.rotate(tilt || 0); mothVec(c, s, Math.abs(Math.sin(t * 0.9)), t); }, { pal: PAL }); }
 
   // ================= the festival phoenix, seen from the front: (0, 0) its breast, s its body height =================
   // o = { open 0-1 (wings and tail unfolding), beat -1 wings raised .. 1 beaten down, t, glare }

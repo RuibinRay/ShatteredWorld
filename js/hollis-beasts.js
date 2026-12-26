@@ -32,8 +32,10 @@
   // ================= the frog (and the golden three-legged toad) =================
   const FROG = { body: '#4f9a3a', dark: '#2c5a20', belly: '#d8e8a0', spot: '#3a7a2a', eye: '#f2d64a', sac: '#e8eeb0' };
   const TOAD = { body: '#d9a12c', dark: '#7a4e10', belly: '#ffe8a0', spot: '#a8701a', eye: '#ff6a2a', sac: '#fff0c0' };
+  const SB = n => SW.beasts && SW.sculpt && SW.beasts[n];   // the sculpted beasts (js/beasts3.js, js/beasts4.js), looked up when they are drawn
   function frog(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB('frog')) { SW.sculpt.blit(ctx, SW.beasts.frog(s, o), x, y, dir, o.a); return; }
     const k = clamp01(o.leap || 0), C = o.gold ? TOAD : FROG, sac = clamp01(o.sac || 0);
     frame(ctx, x, y, s, dir, o);
     // the hind leg: folded on the ground, stretched out behind in the air
@@ -61,6 +63,7 @@
   const dome = a => [-Math.cos(a) * 0.5, -0.12 - Math.sin(a) * 0.43];
   function tortoise(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB('tortoise')) { SW.sculpt.blit(ctx, SW.beasts.tortoise(s, o), x, y, dir, o.a); return; }
     const jaw = clamp01(o.jaw || 0), st = o.step || 0;
     frame(ctx, x, y, s, dir, o);
     // far legs, tail
@@ -115,6 +118,7 @@
   HB.tortoise = tortoise;
   // fire breath from (x, y) toward dir, len pixels, t for the flicker
   function fire(ctx, x, y, len, dir, t, a) {
+    if (SW.wild && SW.wild.breath) { if (len > 6) { ctx.save(); ctx.globalAlpha *= a === undefined ? 1 : a; SW.sculpt.blit(ctx, SW.wild.breath(len * 1.15, (t || 0) / 2), x, y, dir, 1); ctx.restore(); } return; }   // js/wild-show.js: rolling flame
     ctx.save(); ctx.globalAlpha *= clamp01(a === undefined ? 1 : a);
     const COL = ['#b0200a', '#ff5a1a', '#ffa020', '#fff0a0'];
     for (let i = 14; i >= 0; i--) {
@@ -130,6 +134,7 @@
   const BL = { body: '#4b3326', hi: '#7a5440', dark: '#24160f', horn: '#efe2c0', hoof: '#1a1210', wing: '#f2ead2', edge: '#d9a441', eye: '#ff7a2a' };
   function bull(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB('bull')) { SW.sculpt.blit(ctx, SW.beasts.bull(s * 1.1, o), x, y, dir, o.a); return; }
     const t = o.t || 0, gal = t * 0.55, flap = Math.sin(t * 0.45);
     frame(ctx, x, y, s, dir, o);
     const wing = (sh, col, ang) => {   // a feathered wing from the shoulder, raised and swept back
@@ -169,6 +174,7 @@
   const CRANE = { body: '#f4f4ee', wing: '#ececE4', tip: '#1a1a1a', head: '#f4f4ee', beak: '#8a8a70', crown: '#d8202a', neck: '#1a1a1a', eye: '#ffcf40' };
   function bird(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB('roc')) { SW.sculpt.blit(ctx, o.crane ? SW.beasts.crane(s, o) : SW.beasts.roc(s, o), x, y, dir, o.a); return; }
     const crane = !!o.crane, C = crane ? CRANE : ROC, f = Math.sin((o.t || 0) * (o.beat || 0.3));
     frame(ctx, x, y, s, dir, o);
     const wing = (col, up) => {
@@ -198,6 +204,7 @@
   HB.bird = bird;
   // a mossy boulder with cracks
   function boulder(ctx, x, y, r, rot) {
+    if (SB('rock')) { SW.sculpt.blit(ctx, SW.beasts.rock(r * 1.08, 4, { moss: 1, mat: SW.beasts.F.greyrock, rot }), x, y, 1); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.lineWidth = 1;
     const pts = []; for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2, rr = r * (0.86 + 0.18 * Math.sin(i * 7.3)); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
     shape(ctx, pts); paint(ctx, '#7a6a58', '#2e261e');
@@ -314,6 +321,7 @@
 
   // ================= W+O: Stone Garden: the serpent =================
   function serpentHead(ctx, x, y, s, dir, jaw, t) {
+    if (SB('serpentHead')) { if (s > 4) SW.sculpt.blit(ctx, SW.beasts.serpentHead(Math.round(s / 3) * 3 * 1.12, { jaw, t }), x, y, dir); return; }
     frame(ctx, x, y, s, dir);
     ctx.save(); ctx.translate(0.05, 0.02); ctx.rotate(jaw * 0.7);
     shape(ctx, [[0, 0], [0.55, 0.02], [0.5, 0.1], [0.05, 0.14]]); paint(ctx, '#4a5a3a', '#1e2a16');
@@ -341,13 +349,21 @@
         // the coils break the ground between the spires, in a ring round him
         [[-60, -36], [-16, 16], [36, 60]].forEach((c, i) => {
           const a = sx + c[0], b = sx + c[1], h = (16 + i * 2) * up;
+          if (SB('tube')) {   // a body of stone scales, spined along its back
+            const uq = Math.round(up * 6), hq = (18 + i * 2) * uq / 6, wd = b - a, pts = []; if (uq < 1) return;
+            for (let k = 0; k <= 12; k++) { const u = k / 12, v = u * (1 - u); pts.push([(u - 0.5) * wd, 5 - 8 * v - 4 * hq * v]); }
+            SW.sculpt.blit(ctx, SW.beasts.tube('coil' + i + '|' + uq, pts, 6.2, 6.2, SW.beasts.SERP, { every: 2 }), (a + b) / 2, sy, 1); return;
+          }
           for (const [col, w] of [['#1e2a16', 9], ['#4a5a3a', 7], ['#7a8a5a', 2]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a, sy + 4); ctx.quadraticCurveTo((a + b) / 2, sy - h * 2, b, sy + 4); ctx.stroke(); }
           ctx.fillStyle = '#2e3a22'; for (let u = 0.2; u < 0.9; u += 0.2) { const px = a + (b - a) * u, py = sy + 4 - (1 - (2 * u - 1) ** 2) * h; ctx.fillRect(Math.round(px), Math.round(py - 3), 2, 2); }
         });
         ctx.restore();
         // the head rears up behind him and hisses
         const hx = sx - dir * 28, hy = sy - 30 - up * 26;
-        ctx.save(); ctx.lineCap = 'round'; for (const [col, w] of [['#1e2a16', 9], ['#4a5a3a', 7]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx - dir * 36, sy + 4); ctx.quadraticCurveTo(sx - dir * 50, sy - 24, hx - dir * 6, hy + 4); ctx.stroke(); } ctx.restore();
+        if (SB('tube')) {
+          const uq = Math.round(up * 6), pts = []; for (let k = 0; k <= 9; k++) { const u = k / 9, q = 1 - u; pts.push([2 * q * u * -14 + u * u * 4, 2 * q * u * -28 + u * u * (-30 - 26 * uq / 6)]); }
+          ctx.save(); ctx.beginPath(); ctx.rect(sx - 200, sy - 200, 400, 200); ctx.clip(); SW.sculpt.blit(ctx, SW.beasts.tube('neck' + uq, pts, 6.8, 5.6, SW.beasts.SERP, { every: 2 }), sx - dir * 36, sy + 4, dir); ctx.restore();
+        } else { ctx.save(); ctx.lineCap = 'round'; for (const [col, w] of [['#1e2a16', 9], ['#4a5a3a', 7]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx - dir * 36, sy + 4); ctx.quadraticCurveTo(sx - dir * 50, sy - 24, hx - dir * 6, hy + 4); ctx.stroke(); } ctx.restore(); }
         serpentHead(ctx, hx - dir * 6, hy, 34 * up, dir, t > 8 && t < 30 ? 0.6 + 0.4 * Math.sin(t * 0.5) : 0.2, t);
       }));
       return r;

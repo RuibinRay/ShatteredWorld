@@ -59,6 +59,7 @@
   }
   function hornet(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.hornet) { SW.sculpt.blit(ctx, SW.beasts.hornet(s, o), x, y, dir, o.a); return; }   // sculpted: js/beasts4.js
     PX.sprite(ctx, x, y, s * 2.9, s * 2.9, c => { c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); hornetVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono, keepThin: !!o.queen });
   }
   AH.hornet = hornet;

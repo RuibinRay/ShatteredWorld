@@ -100,7 +100,8 @@
     o = o || {};
     const bob = o.flare || o.fold || o.perch ? 0 : -Math.sin((o.flap || 0) * PI * 2) * s * 0.04;   // the body rises on the downstroke
     const box = s * 2.4;
-    PX.sprite(ctx, x, y + bob, box, box, c => { c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); falconVec(c, s, o); }, { pal: PAL, alpha: o.a });
+    if (SW.beasts && SW.beasts.falcon) SW.sculpt.blit(ctx, SW.beasts.falcon(s, o), x, y + bob, dir, o.a);   // sculpted: js/beasts3.js
+    else PX.sprite(ctx, x, y + bob, box, box, c => { c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); falconVec(c, s, o); }, { pal: PAL, alpha: o.a });
     if (o.glow) art.glow(ctx, Math.round(x), Math.round(y), Math.round(s * 0.5), '#7fd8ff', o.glow);
   }
   IF.falcon = falcon;
@@ -176,7 +177,8 @@
   function iceBird(ctx, x, y, s, dir, o) {
     o = o || {};
     const bob = o.dive ? 0 : -Math.sin((o.flap || 0) * PI * 2) * s * 0.05;
-    PX.sprite(ctx, x - dir * s * 0.35, y + bob, s * 3.6, s * 2.6, c => { c.translate(s * 0.35 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); iceBirdVec(c, s, o); }, { pal: CPAL, alpha: o.a === undefined ? 0.94 : o.a * 0.94 });
+    if (SW.beasts && SW.beasts.iceBird) SW.sculpt.blit(ctx, SW.beasts.iceBird(s, o), x, y + bob, dir, o.a);
+    else PX.sprite(ctx, x - dir * s * 0.35, y + bob, s * 3.6, s * 2.6, c => { c.translate(s * 0.35 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); iceBirdVec(c, s, o); }, { pal: CPAL, alpha: o.a === undefined ? 0.94 : o.a * 0.94 });
     if (o.t !== undefined && o.t % 6 < 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; art.rect(ctx, '#ffffff', Math.round(x + dir * s * 0.1 + Math.sin(o.t) * s * 0.1), Math.round(y - s * 0.1 + bob), 1, 1); ctx.restore(); }   // a glint
   }
   IF.iceBird = iceBird;
@@ -315,6 +317,7 @@
   }
   function great(ctx, x, y, s, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.greatIce) { SW.sculpt.blit(ctx, SW.beasts.greatIce(s, o), x, y, 1, o.a); return; }
     PX.sprite(ctx, x, y + s * 0.2, s * 2.7, s * 2.9, c => { c.translate(0, -s * 0.2); greatVec(c, s, o); }, { pal: CPAL, alpha: o.a, mono: o.mono });
   }
   IF.great = great;

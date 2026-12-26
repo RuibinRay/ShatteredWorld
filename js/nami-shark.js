@@ -47,6 +47,7 @@
   function shark(ctx, x, y, L, dir, o) {
     o = o || {};
     if (L < 4) return;
+    if (SW.beasts && SW.beasts.shark) { SW.sculpt.blit(ctx, SW.beasts.shark(L, o), x, y, dir, o.a); return; }   // sculpted: js/beasts2.js
     const jaw = clamp01(o.jaw || 0), sway = Math.sin((o.t || 0) * (o.beat || 0.45)) * 0.3, C = o.sil ? null : SK;
     ctx.save();
     ctx.translate(x, y); ctx.scale((dir < 0 ? -1 : 1) * L, L); ctx.rotate(o.rot || 0);
@@ -104,9 +105,10 @@
     ctx.save(); if (a !== undefined) ctx.globalAlpha *= clamp01(a);
     ctx.globalAlpha *= 0.4; ctx.fillStyle = '#0a2a44'; ctx.beginPath(); ctx.ellipse(x - dir * s * 0.7, y + 3, s * 1.9, s * 0.32, 0, 0, PI * 2); ctx.fill(); ctx.globalAlpha /= 0.4;
     ctx.lineWidth = 1; ctx.lineJoin = 'round';
+    if (SW.beasts && SW.beasts.sharkFin) SW.sculpt.blit(ctx, SW.beasts.sharkFin(s), x, y, dir); else {
     ctx.beginPath(); ctx.moveTo(x + dir * s * 0.45, y); ctx.quadraticCurveTo(x + dir * s * 0.18, y - s * 0.75, x - dir * s * 0.3, y - s * 1.1);
     ctx.quadraticCurveTo(x - dir * s * 0.18, y - s * 0.5, x - dir * s * 0.42, y); ctx.closePath(); paint(ctx, SK.fin, SK.line);
-    ctx.beginPath(); ctx.moveTo(x + dir * s * 0.4, y); ctx.quadraticCurveTo(x + dir * s * 0.15, y - s * 0.7, x - dir * s * 0.28, y - s * 1.05); ctx.strokeStyle = SK.hi; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + dir * s * 0.4, y); ctx.quadraticCurveTo(x + dir * s * 0.15, y - s * 0.7, x - dir * s * 0.28, y - s * 1.05); ctx.strokeStyle = SK.hi; ctx.stroke(); }
     ctx.fillStyle = '#ffffff';   // the bow wave and the wake
     for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(x + dir * (s * 0.5 + i)), Math.round(y - 1 - ((t + i) % 3)), 1, 1);
     for (let i = 1; i <= 6; i++) { ctx.globalAlpha *= 0.86; const wx = Math.round(x - dir * (s * 0.4 + i * 3)); ctx.fillRect(wx, Math.round(y - 1 - i * 0.5), 2, 1); ctx.fillRect(wx, Math.round(y + 1 + i * 0.5), 2, 1); }

@@ -175,6 +175,7 @@
   }
   function phoenix(ctx, x, y, s, dir, o) {
     const PX = SW.pix; o = o || {};
+    if (SW.beasts && SW.beasts.stormPhoenix) { SW.sculpt.blit(ctx, SW.beasts.stormPhoenix(s * 1.1, o), x, y, dir, o.a); return; }   // sculpted: js/beasts3.js
     if (!PX) { art.disc(ctx, PC.o, x, y, R(s * 0.3)); art.disc(ctx, PC.y, x, y, R(s * 0.18)); return; }
     PX.sprite(ctx, x, y, s * 4, s * 3.6, c => { c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); phoenixVec(c, s, o); }, { pal: PHPAL, alpha: o.a, mono: o.mono });
   }

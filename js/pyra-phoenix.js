@@ -91,6 +91,10 @@
   }
   function phoenix(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.phoenix) {   // sculpted: js/beasts3.js
+      if (o.sun) PX.sprite(ctx, x, y, o.sun * 5, o.sun * 5, c => sunVec(c, o.sun, o.t || 0), { pal: PAL, alpha: o.a, mono: o.mono });
+      SW.sculpt.blit(ctx, SW.beasts.phoenix(s, o), x, y, dir, o.a); return;
+    }
     PX.sprite(ctx, x - dir * s * 0.45, y, s * 3.8, s * 3.6, c => { c.translate(s * 0.45 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); if (o.sun) sunVec(c, o.sun, o.t || 0); phoenixVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono });
   }
   // a small sun with a blue heart: r its radius
@@ -125,7 +129,7 @@
     S([[0.2, -0.19], [0.5, -0.11], [0.27, -0.06]], C.bl); S([[0.27, -0.16], [0.45, -0.11], [0.3, -0.085]], C.w);   // the eye: blue-white
     S([[0.02, -0.02], [0.22, 0.0], [0.05, 0.07]], C.a); S([[-0.1, -0.08], [0.04, -0.07], [-0.08, -0.01]], C.a);   // marks on the cheek
   }
-  function head(ctx, x, y, s, dir, o) { o = o || {}; PX.sprite(ctx, x - dir * s * 0.1, y - s * 0.1, s * 2.7, s * 2.2, c => { c.translate(s * 0.1 * (dir < 0 ? -1 : 1), s * 0.1); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); headVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono }); }
+  function head(ctx, x, y, s, dir, o) { o = o || {}; if (SW.beasts && SW.beasts.phoenixHead) { SW.sculpt.blit(ctx, SW.beasts.phoenixHead(s, o), x, y, dir, o.a); return; } PX.sprite(ctx, x - dir * s * 0.1, y - s * 0.1, s * 2.7, s * 2.2, c => { c.translate(s * 0.1 * (dir < 0 ? -1 : 1), s * 0.1); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); headVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono }); }
   Object.assign(PP, { phoenix, head });
   const embers = (x, y, n, pw) => { for (let i = 0; i < n; i++) part(x + rand(-6, 6), y + rand(-6, 6), i % 4 === 0 ? '#7fd8ff' : i % 2 ? '#ffb52e' : '#e2460e', rand(-pw, pw), -rand(0.5, pw), 20, 2, -0.02); };
   // the forge's breath from (x0, y0) to (x1, y1): blue-white at the mouth, yellow, orange, then red

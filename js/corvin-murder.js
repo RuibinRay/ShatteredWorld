@@ -79,6 +79,7 @@
   const kept = new Map();
   function crow(ctx, x, y, s, dir, o) {
     o = o || {}; s = Math.max(6, Math.round(s));
+    if (SW.beasts && SW.beasts.crow) { SW.sculpt.blit(ctx, SW.beasts.crow(s, { wing: o.wing, flap: o.flap, scream: o.caw, rot: Math.round((o.rot || 0) / 0.3) * 0.3, mono: o.mono }), x, y, dir, o.a); return; }   // sculpted: js/beasts3.js
     const wg = o.wing !== undefined ? Math.round(o.wing * 4) / 4 : null, fl = wg === null ? Math.round((((o.flap || 0) % 1) + 1) % 1 * 8) % 8 : -1, rq = Math.max(-3, Math.min(3, Math.round((o.rot || 0) / 0.3)));
     const key = s + '|' + fl + '|' + wg + '|' + (o.caw ? 1 : 0) + '|' + rq + '|' + (o.mono || ''), off = Math.round(s * 0.15);
     let cv = kept.get(key);
@@ -126,7 +127,7 @@
     ell(c, 0.3 * s, -0.14 * s, 0.085 * s, 0.075 * s, o.glare ? C.li : C.v1); ell(c, 0.3 * s, -0.14 * s, 0.05 * s, 0.045 * s, o.glare ? C.w : C.v2); ell(c, 0.31 * s, -0.14 * s, 0.022 * s, 0.03 * s, C.b0);   // the violet eye
     if (o.glare) for (let i = 0; i < 4; i++) blade(c, 0.3 * s, -0.14 * s, i * PI / 2 + 0.4, 0.2 * s, 0.012 * s, C.li);
   }
-  function head(ctx, x, y, s, dir, o) { o = o || {}; PX.sprite(ctx, x - dir * s * 0.1, y, s * 2.9, s * 2.2, c => { c.translate(s * 0.1 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); headVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono, outline: RIM }); }
+  function head(ctx, x, y, s, dir, o) { o = o || {}; if (SW.beasts && SW.beasts.crowHead) { SW.sculpt.blit(ctx, SW.beasts.crowHead(s, o), x, y, dir, o.a); return; } PX.sprite(ctx, x - dir * s * 0.1, y, s * 2.9, s * 2.2, c => { c.translate(s * 0.1 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); headVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono, outline: RIM }); }
   Object.assign(CM, { crow, head, PAL });
   const feathers = (x, y, n, pw) => { for (let i = 0; i < n; i++) part(x + rand(-6, 6), y + rand(-6, 6), i % 3 === 0 ? '#7209b7' : i % 3 === 1 ? '#3a2a5a' : '#b983ff', rand(-pw, pw), -rand(0.3, pw), 24, 2, 0.05); };
 
@@ -205,7 +206,7 @@
     const _mm = MIR.mark;
     MIR.mark = function (ctx, p, x, y) {
       if (!CM.on) return _mm.apply(this, arguments);
-      if (SW.frame - (p.mirT === undefined ? -1e9 : p.mirT) >= 600) PX.sprite(ctx, x, y - 54, 26, 28, c => { c.scale(p.face < 0 ? -1 : 1, 1); perchedVec(c, 13); }, { pal: PAL, outline: RIM });
+      if (SW.frame - (p.mirT === undefined ? -1e9 : p.mirT) >= 600) if (SW.beasts && SW.beasts.crowPerch) SW.sculpt.blit(ctx, SW.beasts.crowPerch(12), x, y - 54, p.face < 0 ? -1 : 1, 1); else PX.sprite(ctx, x, y - 54, 26, 28, c => { c.scale(p.face < 0 ? -1 : 1, 1); perchedVec(c, 13); }, { pal: PAL, outline: RIM });
     };
   }
 

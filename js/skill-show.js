@@ -117,9 +117,10 @@
     [[2, po('-11,9 -7,-3 -4,-1 0,-12 4,-4 7,-6 11,9')], [3, po('-8,8 -6,0 -3,1 0,-9 0,8')], [1, po('2,8 4,-1 7,-2 9,8')], [4, po('-1,-7 0,-11 2,-6 0,-4')]],
     [[2, po('-12,9 -10,0 -5,-7 2,-10 9,-7 11,-1 8,2 8,-2 4,-4 0,-1 1,4 6,6 12,5 12,9')], [4, po('-10,0 -5,-7 2,-10 9,-7 11,-1 8,-4 3,-7 -3,-4 -7,2')], [3, po('-9,7 -5,2 -2,3 0,7')]]
   ];
-  const emOf = (id, slot) => (id === 'itsuki' ? FIVE[((slot || 0) % 5 + 5) % 5] : E[id] || E.kael);
+  const emOf = (id, slot) => { const L = id === 'itsuki' ? FIVE[((slot || 0) % 5 + 5) % 5] : E[id] || E.kael; if (!L.M && SW.emblems && SW.emblems.on) try { SW.emblems.of(id, L, lookOf(id, slot).pal, slot); } catch (e) { SW.emblems.on = false; console.error('emblems', e); } return L; };
   // an emblem in the buffer: o { r size, sx squeeze, a turn, g crumbled 0-1, sd, one a single colour, cut }
   function em(L, x, y, o) {
+    if (L.M && SW.emblems.on) return S.pic(L.M, x, y, (o.r || 12) / 10, o.sx === undefined ? 1 : o.sx, (o.a || 0) * RAD, o.g || 0, o.sd || 1, o.cut, o.one || 0);   // carved (js/emblems.js)
     const k = (o.r || 12) / 10, sx = (o.sx === undefined ? 1 : o.sx) * k, a = (o.a || 0) * RAD, c = cos(a), s = sin(a);
     for (const p of L) { const cs = []; for (let i = 1; i < p.length; i++) { const q = p[i], n = new Array(q.length); for (let j = 0; j < q.length; j++) { const u = q[j][0], v = q[j][1]; n[j] = [x + (u * c - v * s) * sx, y + (u * s + v * c) * k]; } cs.push(n); } S.fill(cs, o.one || p[0], o.g || 0, o.sd || 1, o.cut); }
   }
@@ -129,6 +130,8 @@
   const X0 = 100, Y0 = 88;
   const pop = t => (t < 0.1 ? 1.28 - t * 2.8 : 1), crumble = t => c1((t - 0.5) * 2.2);
   let white = false; const flash = t => (white && t < 0.12 ? 4 : 0);   // white for two real frames only (a hit-stop holds everything else still)
+  // splinters of the matter driven out of the blow, uneven, longest along the way it went
+  const spikes = (q, x, y, r, t, n) => { const e = out(t * 1.7), k = 1 - c1(t * 1.1 - 0.1); for (let i = 0; i < n; i++) { const a = (i + h2(i, q.sd) * 0.7) * 360 / n, c = cos(a * RAD), s = sin(a * RAD), d = r * (0.75 + 1.15 * e), l = (12 + 20 * h2(i, q.sd + 5) + (c > 0 ? 8 * c : 0)) * k; if (l > 3) S.lance(q, x + c * d, y + s * d * 0.85, a, l, (2.4 + 2.2 * h2(i, q.sd + 6)) * (0.4 + 0.6 * k), 1); } };
   const HIT = SH.HIT = {
     throw(q, L, r, t, g) {   // driven straight through: it splits front from back
       const u = out((t - 0.25) * 1.5); S.lance(q, X0 - 20 - r, Y0, 0, (58 + r * 2.4) * out(t * 3 + 0.2), r * 0.5 * (1 - t) + 1, 1);
@@ -139,7 +142,7 @@
       if (t < 0.6) S.lance(q, X0 - r * 2.1, Y0 + r * 1.2, -30, r * 4.9 * out(t * 4 + 0.2), 3.4 * (1 - t) + 1, 1);
     },
     burst(q, L, r, t) {   // it bursts: hollow from the middle, five small ones thrown out
-      const e = out(t * 1.5); em(L, X0, Y0, { r: r * (0.9 + 0.35 * e) * pop(t), a: t * 40, g: crumble(t + 0.12), sd: q.sd, one: flash(t) }); S.hoop(q, X0, Y0, r * (0.7 + 1.1 * e), 5 * (1 - t) + 1, 0.9);
+      const e = out(t * 1.5); em(L, X0, Y0, { r: r * (0.9 + 0.35 * e) * pop(t), a: t * 40, g: crumble(t + 0.12), sd: q.sd, one: flash(t) }); spikes(q, X0, Y0, r, t, 9);
       for (let i = 0; i < 6; i++) { const a = i * 60 + (q.sd % 60), d = r * (0.6 + 1.7 * e); em(L, X0 + cos(a * RAD) * d, Y0 + sin(a * RAD) * d * 0.85, { r: r * 0.34 * (1.2 - t * 0.6), a: a + 90 + t * 200, g: crumble(t), sd: i }); }
     },
     ground(q, L, r, t, g) {   // out of the floor, among torn-up ground
@@ -163,7 +166,7 @@
     },
     summon(q, L, r, t) {   // five close in and become one
       const u = c1(t / 0.3); if (u < 1) for (let i = 0; i < 5; i++) { const a = (i * 72 + u * 130) * RAD, d = r * 2 * (1 - u * u); em(L, X0 + cos(a) * d, Y0 + sin(a) * d * 0.85, { r: r * 0.46, a: i * 72 + u * 130 }); }
-      else { const v = t - 0.3; em(L, X0, Y0, { r: r * 1.12 * pop(v), g: crumble(t), sd: q.sd, one: 0 }); S.hoop(q, X0, Y0, r * (1 + 1 * out(v * 2)), 4.6 * (1 - t) + 1, 0.9); }
+      else { const v = t - 0.3; em(L, X0, Y0, { r: r * 1.12 * pop(v), g: crumble(t), sd: q.sd, one: 0 }); spikes(q, X0, Y0, r, v * 1.4, 8); }
     },
     vortex(q, L, r, t) {   // round and round, wound in by two arms
       const a = t * 420; for (const e of [0, 180]) S.arc(q, X0, Y0, r * 1.5 * (1.1 - t * 0.5), a + e, a + e + 130, r * 0.3 * (1 - t * 0.4), 0.85, 1, 2.6); em(L, X0, Y0, { r: r * pop(t) * (1 - t * 0.25), a: a * 1.4, g: crumble(t), sd: q.sd, one: flash(t) });
@@ -207,13 +210,19 @@
   function windup(ctx, cam, p, front) {
     const w = p._shW, t = c1(w.t / w.max), L = emOf(w.id, w.n), K1 = lookOf(w.id, w.n), q = { m: K1.m, t: w.t >= w.max ? 0.15 : t * 0.8, sd: w.sd }, g = crumble(t); let al = t > 0.8 ? 1 - (t - 0.8) * 3 : 1, any = true;
     begin();
+    if (SW.wild && SW.wild.is(w.id)) {   // a hero of beasts (js/wild-show.js): the beast itself looms behind them, no badge
+      if (!front && w.n >= 2 && w.t < w.max) SW.wild.loom(ctx, w.id, w.n, p.x - cam.x, p.y - cam.y, p.face || 1, t, w.t);
+      if (w.n === 1 && front) { const held = w.t >= w.max, pulse = held ? 0.5 + 0.5 * sin(w.t * 0.25) : 0; if (held) { al = 0.8; q.t = 0.25; } S.arc(q, BX + 4, BY - 21, 29 + pulse * 2, -68, 68, held ? 5 : 5 * (1 - t * 0.6), 1, held ? 1 : out(t * 3 + 0.2), 9); }
+      else if (w.n === 4) S.arc(q, BX, BY - 21, 30, front ? 4 : 184, front ? 176 : 356, 3.4 * (1 - t) + 0.8, 0.34, 1, 9); else return;
+      stamp(ctx, front ? K1.pal : dim(K1.pal), R(p.x - cam.x), R(p.y - cam.y), BX, BY, (p.face || 1) < 0, true, al); return;
+    }
     if (w.n === 0) { if (!front) return; const u = out(t * 2.6); em(L, BX + 13 + t * 5, BY - 23, { r: 3 + 8.5 * u, a: 260 * (1 - u) + t * 70, g, sd: w.sd, one: t > 0.36 && t < 0.46 ? 4 : 0 }); }
     else if (w.n === 1) {
       if (!front) return; const held = w.t >= w.max, u = back(t * 3), pulse = held ? 0.5 + 0.5 * sin(w.t * 0.25) : 0;
       if (held) { al = 0.8; q.t = 0.25; S.arc(q, BX + 4, BY - 21, 31 + pulse * 2, -68, 68, 5, 1, 1, 9); em(L, BX + 35, BY - 21, { r: 13 + pulse * 2, sx: 0.6 }); }
       else { S.arc(q, BX + 2, BY - 21, 29, -70, 70, 5 * (1 - t * 0.6), 1, out(t * 3 + 0.2), 9); em(L, BX + 22, BY - 21, { r: 15, sx: Math.max(0.1, u * 0.72), g, sd: w.sd, one: t < 0.1 ? 4 : 0 }); }
     } else if (w.n === 2) {
-      if (front) return; const u = back(t * 2.6); em(L, BX - 5, BY - 30, { r: 30 * u, a: (1 - u) * 50 + t * 14, g, sd: w.sd, one: t < 0.1 ? 4 : 0 }); if (t < 0.7) S.hoop(q, BX - 5, BY - 30, 37 * u, 3.6 * (1 - t) + 1, 1); al *= 0.95;
+      if (front) return; const u = back(t * 2.6); em(L, BX - 5, BY - 30, { r: 30 * u, a: (1 - u) * 50 + t * 14, g, sd: w.sd, one: t < 0.1 ? 4 : 0 }); al *= 0.95;
     } else if (w.n === 3) {
       if (!front) { const u = out(t * 2); S.lance(q, BX, BY + 1, -90, 96 * u, 15 * (1 - t * 0.7), 1); S.lance(q, BX - 16, BY + 1, -90, 54 * u, 7 * (1 - t), 1); S.lance(q, BX + 16, BY + 1, -90, 54 * u, 7 * (1 - t), 1); }
       else { const u = back(t * 2.2); em(L, BX, BY - 44 - 24 * u, { r: 17 * u, sx: t < 0.4 ? cos(t * 2.5 * PI * 2) * 0.9 + 0.1 : 1, g, sd: w.sd, one: t > 0.4 && t < 0.45 ? 4 : 0 }); }
@@ -279,10 +288,28 @@
       e._shAt = now;
       const m = LIFE[n] + (big ? 3 : 0), gy = p.onGround ? Math.max(b.y + b.h, p.y) : b.y + b.h;
       push({ k: 'SHH', f0: now, x, y, gy, face: f, id, n, h: hitsOf(id)[n], r: SIZE[n] * (big ? 1.14 : 1) * (nth > 1 ? 0.88 : 1), sd: now % 991, life: m, max: m });
-      push({ k: 'SHR', x, y, gy, face: f, id, n, sd: now % 991, life: 56, max: 56 });
+      push({ k: 'SHR', x, y, gy, face: f, id, n, big, liquid: id === 'maren' || id === 'nami' || (id === 'itsuki' && n === 4), sd: now % 991, life: 58, max: 58 });
     } catch (er) { console.error('skill-show', er); }
     return r;
   };
+
+  // what is knocked loose: rock and iron drop, bounce and lie; feathers, petals and hair drift down; sparks and drops fly and go out
+  const HOW = { stone: 0, metal: 0, bronze: 0, magma: 0, bone: 0, wood: 0, gold: 0, crystal: 0, ice: 0, glass: 0, china: 0, lacquer: 0, gem: 0, honey: 0, plume: 1, petal: 1, paper: 1, leaf: 1, fur: 1, cloth: 1, glow: 2, slime: 3, smoke: 3 };
+  function debris(PC, q, T, g) {
+    const KD = SW.emblems.KIND, big = q.big ? 1.3 : 1, n = Math.min(12, (q.n >= 2 ? 9 : 7) + (q.big ? 2 : 0));
+    for (let i = 0; i < n; i++) {
+      const M = PC[(h2(i, q.sd + 11) * PC.length * 1.5 | 0) % PC.length], K = M.k[1]; let how = 0; for (const k in HOW) if (KD[k] === K) { how = HOW[k]; break; } if (KD.glass === K && q.liquid) how = 3;
+      const a0 = h2(i, q.sd) - 0.32, r0 = h2(i, q.sd + 5), sz = (how === 1 ? 4.4 : 3.6) + h2(i, q.sd + 7) * 3.2 * big;
+      if (how === 0) {   // thrown, one bounce, then still
+        const vx = a0 * 3.8 * big, vy = -2.2 - r0 * 2.8 * big, G1 = 0.34, H = Math.max(4, g + 5), t1 = (-vy + Math.sqrt(vy * vy + 2 * G1 * H)) / G1, v2 = -(vy + G1 * t1) * 0.32, t2 = -2 * v2 / G1, u = Math.min(T, t1), w = T > t1 ? Math.min(T - t1, t2) : 0, x = vx * u + vx * 0.45 * w, y = T <= t1 ? -5 + vy * u + G1 * u * u / 2 : g - 1 + v2 * w + G1 * w * w / 2;
+        S.pic(M, X0 + x, Y0 + Math.min(g - sz * 0.25, y), sz / 10, 1, i * 1.3 + (u + w * 0.5) * (vx > 0 ? 0.27 : -0.27), c1((T - 34 - i * 2) / 16), q.sd + i);
+      } else if (how === 1) {   // drifts, rocking from side to side
+        const vx = a0 * 2.6, vy = -1.4 - r0 * 1.5, u = Math.min(T, 60), y0 = -8 + vy * 9 * (1 - Math.pow(0.86, u)) + u * 0.62, y = Math.min(g - 1.5, y0), on = y0 >= g - 1.5, x = vx * 9 * (1 - Math.pow(0.88, u)) + (on ? 0 : sin(u * 0.16 + i * 2) * 5);
+        S.pic(M, X0 + x, Y0 + y, sz / 10, on ? 1 : 0.35 + 0.65 * abs(cos(u * 0.11 + i)), i * 1.7 + (on ? 0 : sin(u * 0.16 + i) * 0.9), c1((T - 36 - i * 2) / 14), q.sd + i);
+      } else if (how === 2) { const vx = a0 * 4.6, vy = -1.2 - r0 * 3, k = Math.pow(0.9, T), life = 20 + r0 * 18; if (T < life) S.pic(M, X0 + vx * 9 * (1 - k), Y0 - 6 + vy * 9 * (1 - k) + T * T * 0.012, sz / 10 * (1.15 - T / life), 1, i + T * 0.1, c1((T / life - 0.55) * 2), q.sd + i); }
+      else { const vx = a0 * 3.6, vy = -2 - r0 * 2.4, G1 = 0.3, H = Math.max(4, g + 5), t1 = (-vy + Math.sqrt(vy * vy + 2 * G1 * H)) / G1; if (T < t1) S.pic(M, X0 + vx * T, Y0 - 5 + vy * T + G1 * T * T / 2, sz / 10, 0.85, Math.atan2(vx, -(vy + G1 * T)) + PI, 0, q.sd + i); else S.pic(M, X0 + vx * t1, Y0 + g - 0.6, sz / 10 * 1.5, 1, PI / 2, c1((T - t1 - 8) / 18), q.sd + i); }   // splashes flat
+    }
+  }
 
   // ================= drawing: under the numbers and the hero's own effects, over the fighters =================
   const _fd = fx.draw;
@@ -290,14 +317,22 @@
     if (SH.on) for (const q of fx.list) {
       if (q.k !== 'SHH' && q.k !== 'SHE' && q.k !== 'SHS' && q.k !== 'SHR') continue;
       try {
+        if (SW.wild && SW.wild.is(q.id) && q.k !== 'SHS') {   // js/wild-show.js: claws, jaws, talons, broken ground, water, ice
+          const WL = SW.wild, X = R(q.x - cam.x), Y = R(q.y - cam.y), g = R(q.gy - q.y), f = q.face < 0 ? -1 : 1, T = q.max - q.life;
+          if (q.k === 'SHH') WL.HIT[q.id][q.n](ctx, q, X, Y, Y + Math.max(10, Math.min(60, g)), f, Math.min(0.999, T / q.max), SW.frame - q.f0);
+          else if (q.k === 'SHR') { if (T >= 3) WL.scatter(ctx, X, Y, WL.pieces(q.id, q.n), T - 3, Math.min(80, g), Math.min(13, (q.n >= 2 ? 10 : 7) + (q.big ? 3 : 0)), q.big ? 1.25 : 1, q.sd, f); }
+          else { const L = WL.pieces(q.id, q.n); SW.sculpt.blit(ctx, WL.bit(L[q.sd % L.length], q.sd, (q.a || 0) * RAD + T * 0.2), X, Y + T * 0.4, f, 1 - c1(T / q.max * 1.6 - 0.6)); }
+          continue;
+        }
         const t = 1 - q.life / q.max, L = emOf(q.id, q.n), K1 = lookOf(q.id, q.n), m = { m: K1.m, t, sd: q.sd }, X = R(q.x - cam.x), Y = R(q.y - cam.y);
         begin();
         if (q.k === 'SHH') { white = SW.frame - q.f0 < 2; HIT[q.h](m, L, q.r, t, Y0 + Math.max(12, Math.min(54, R(q.gy - q.y)))); stamp(ctx, K1.pal, X, Y, X0, Y0, q.face < 0, true, t > 0.85 ? 1 - (t - 0.85) * 4 : 1); }
         else if (q.k === 'SHE') { em(L, X0, Y0, { r: q.r * (1 - t * 0.25), a: q.a, g: c1(t * 1.5 - 0.35), sd: q.sd, one: t < 0.25 ? 0 : t < 0.55 ? 2 : 1 }); stamp(ctx, K1.pal, X, Y, X0, Y0, q.face < 0, true, 0.9); }
         else if (q.k === 'SHS') { const o = q.own, on = o && !o.dead && abs(o.x - q.x) < 60; SP.STROKE[q.st](m, SP.OX, SP.OY, q.z, 0.7 + 0.3 * out(t * 4)); stamp(ctx, K1.pal, on ? R(o.x - cam.x) : X, on ? R(o.y - cam.y) : Y, SP.OX, SP.OY, q.face < 0, true, t > 0.8 ? 1 - (t - 0.8) * 3 : 1); }
         else {   // pieces of it fall, lie there and go out
-          const T = q.max - q.life - 5; if (T < 0) continue; const g = Math.min(78, R(q.gy - q.y));
-          for (let i = 0; i < 5; i++) { const vx = (h2(i, q.sd) - 0.35) * 2.6, vy = -1.6 - h2(i, q.sd + 5) * 2.4, fl = (-vy + Math.sqrt(vy * vy + 0.5 * Math.max(4, g + 6))) / 0.25, u = Math.min(T, fl), y = Math.min(g - 2, -6 + vy * u + 0.125 * u * u); em(L, X0 + vx * u * 1.1, Y0 + y, { r: 4.6 + (i % 2) * 1.4, sx: 1, a: i * 70 + u * (vx > 0 ? 13 : -13), g: c1((T - 26 - i * 3) / 20), sd: q.sd + i }); }
+          const T = q.max - q.life - 5; if (T < 0) continue; const g = Math.min(78, R(q.gy - q.y)), PC = SW.emblems && SW.emblems.on && SW.emblems.pieces(q.id, q.n);
+          if (PC) debris(PC, q, T, g);
+          else for (let i = 0; i < 5; i++) { const vx = (h2(i, q.sd) - 0.35) * 2.6, vy = -1.6 - h2(i, q.sd + 5) * 2.4, fl = (-vy + Math.sqrt(vy * vy + 0.5 * Math.max(4, g + 6))) / 0.25, u = Math.min(T, fl), y = Math.min(g - 2, -6 + vy * u + 0.125 * u * u); em(L, X0 + vx * u * 1.1, Y0 + y, { r: 4.6 + (i % 2) * 1.4, sx: 1, a: i * 70 + u * (vx > 0 ? 13 : -13), g: c1((T - 26 - i * 3) / 20), sd: q.sd + i }); }
           stamp(ctx, K1.pal, X, Y, X0, Y0, q.face < 0, true, 0.95);
         }
       } catch (e) { SH.on = false; console.error('skill-show', e); break; }

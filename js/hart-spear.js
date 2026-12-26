@@ -213,6 +213,16 @@
     for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-s * 0.2, s * (0.05 + i * 0.08)); c.lineTo(-s * (0.7 + i * 0.15), s * (0.1 + i * 0.14) + Math.sin(t * 0.4 + i) * 2); c.lineTo(-s * 0.2, s * (0.1 + i * 0.08)); c.closePath(); c.fillStyle = DPAL[4]; c.fill(); }   // a mane of flame
     c.restore();
   }
+  // the same dragon sculpted slice by slice (js/beasts4.js): front 0 the coils behind the shaft, 1 the coils before it and the head
+  function dragonCoil(ctx, x0, y0, L, dir, k, roar, t, front, o) {
+    const B = SW.beasts, SC = SW.sculpt, n = Math.round(L / 5), at = u => [u * L * 0.9, Math.sin(u * 7 - t * 0.25) * 13, Math.cos(u * 7 - t * 0.25)], a = o.a;
+    let hd = null;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n; if (u > k) break; const p = at(u), q = at(u + 0.01); hd = p; if ((p[2] >= 0) !== !!front) continue;
+      SC.blit(ctx, B.slice(4.6 + 2.6 * u, Math.atan2(q[1] - p[1], q[0] - p[0]), B.RED, { fin: i % 3 === 0, far: !front, mono: o.mono }), x0 + dir * p[0], y0 + p[1], dir, a);
+    }
+    if (front && hd && k > 0.05) SC.blit(ctx, B.dragonHead(27, { jaw: 0.15 + roar * 0.85, t, mono: o.mono }, B.RED), x0 + dir * (hd[0] + 2), y0 + hd[1] - 1, dir, a);
+  }
   // the finishing blow (js/ult-grand.js): a great spear drawn back beside them, the Dragon Lance coiling up it to roar at
   // the tip; then the spear drives through them on an impact frame and the dragon bursts out the far side
   function finale(p, z, T) {
@@ -223,15 +233,19 @@
       const dir = T.x >= p.x ? 1 : -1, cy = sy - 22, L = 120;
       if (st < FIN) {
         const k = ease((st - (BU2 - 2)) / 8), coil = ease((st - BU2) / Math.max(1, FIN - BU2 - 6)), back = 36 + 12 * ease((st - (FIN - 8)) / 8), x0 = sx - dir * (back + L);
+        const SBR = SW.beasts && SW.beasts.slice, ro = st > FIN - 10 ? 0.6 + 0.4 * Math.sin(st * 0.8) : 0;
+        if (SBR) dragonCoil(ctx, x0, cy, L, dir, coil, ro, st, 0, { a: Math.min(1, k * 2) });
         spear(ctx, x0, cy, L, dir > 0 ? 0 : PI, { a: Math.min(1, k * 3), sway: st % 3 - 1 });   // drawn back, aimed at them
-        PX.sprite(ctx, x0 + dir * L / 2, cy, L + 60, 80, c => { c.scale(dir, 1); c.translate(-L / 2, 0); dragonVec(c, L, coil, st > FIN - 10 ? 0.6 + 0.4 * Math.sin(st * 0.8) : 0, st); }, { pal: DPAL, outline: DPAL[0], alpha: Math.min(1, k * 2) });
+        if (SBR) dragonCoil(ctx, x0, cy, L, dir, coil, ro, st, 1, { a: Math.min(1, k * 2) }); else PX.sprite(ctx, x0 + dir * L / 2, cy, L + 60, 80, c => { c.scale(dir, 1); c.translate(-L / 2, 0); dragonVec(c, L, coil, st > FIN - 10 ? 0.6 + 0.4 * Math.sin(st * 0.8) : 0, st); }, { pal: DPAL, outline: DPAL[0], alpha: Math.min(1, k * 2) });
         if (st % 10 < 5) glint(ctx, Math.round(x0 + dir * L), cy, (st % 10) / 5, 10);
       } else {
         const k = (st - FIN) / 18, ik = (st - FIN) / 5, mono = ik < 0.5 ? C.w : undefined, push = ease(Math.min(1, (st - FIN) / 2)), a = 1 - ease((k - 0.55) / 0.45);
         if (ik < 1) PX.impact(ctx, sx, cy, ik, 59);
         const x0 = sx - dir * (L + 40 - push * 90);
+        const SBR = SW.beasts && SW.beasts.slice;
+        if (SBR) dragonCoil(ctx, x0 + dir * 30 * k, cy, L + 40, dir, 1, 1, st, 0, { a, mono });
         spear(ctx, x0, cy, L + 40, dir > 0 ? 0 : PI, { mono, a });   // through them
-        PX.sprite(ctx, x0 + dir * (L + 40) / 2 + dir * 30 * k, cy, L + 120, 90, c => { c.scale(dir, 1); c.translate(-(L + 40) / 2, 0); dragonVec(c, L + 40, 1, 1, st); }, { pal: DPAL, outline: DPAL[0], alpha: a, mono });
+        if (SBR) dragonCoil(ctx, x0 + dir * 30 * k, cy, L + 40, dir, 1, 1, st, 1, { a, mono }); else PX.sprite(ctx, x0 + dir * (L + 40) / 2 + dir * 30 * k, cy, L + 120, 90, c => { c.scale(dir, 1); c.translate(-(L + 40) / 2, 0); dragonVec(c, L + 40, 1, 1, st); }, { pal: DPAL, outline: DPAL[0], alpha: a, mono });
         if (!dusted) { dusted = true; for (let i = 0; i < 22; i++) part(T.x + dir * rand(0, 20), T.y - rand(10, 34), i % 3 === 0 ? '#ffd24a' : i % 2 ? C.cream : '#e0482a', dir * rand(1, 5), rand(-2, 2), 20, 2, 0.08); }
       }
     };

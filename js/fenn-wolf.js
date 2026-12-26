@@ -92,6 +92,7 @@
   // the wolf as a crisp sprite with its arcs: (x, y) the ground under it
   function wolf(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.wolf) { SW.sculpt.blit(ctx, SW.beasts.wolf(s * 1.2, o), x, y, dir, o.a); if (o.a === undefined || o.a > 0.4) crackle(ctx, x, y, s * 1.2, dir, o.t || 0, o.arcs); return; }   // sculpted: js/beasts2.js
     PX.sprite(ctx, x, y - s * 0.5, s * 2.4, s * 1.8, c => { c.translate(0, s * 0.5); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); wolfVec(c, s, o); }, { pal: PAL, alpha: o.a });
     if (o.a === undefined || o.a > 0.4) crackle(ctx, x, y, s, dir, o.t || 0, o.arcs);
   }
@@ -99,6 +100,7 @@
   // a wolf's head alone (for the snaps and the close-up): (x, y) the back of the skull
   function head(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.wolfHead) { SW.sculpt.blit(ctx, SW.beasts.wolfHead(s, o), x, y, dir, o.a); return; }
     PX.sprite(ctx, x + dir * s * 0.2, y, s * 1.3, s * 1.1, c => { c.translate(-s * 0.2 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); c.translate(-s * 0.38, s * 0.62); wolfHeadOnly(c, s, o); }, { pal: PAL, alpha: o.a });
   }
   function wolfHeadOnly(c, s, o) {   // the mane and head of wolfVec, without body and legs

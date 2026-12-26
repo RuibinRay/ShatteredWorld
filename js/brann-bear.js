@@ -116,12 +116,14 @@
   // the bear as a crisp sprite: (x, y) the ground under it
   function bear(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.bear) { SW.sculpt.blit(ctx, SW.beasts.bear(s, o), x, y, dir, o.a); return; }   // sculpted: js/beasts2.js
     PX.sprite(ctx, x, y - s * 0.85, s * 2.3, s * 2.1, c => { c.translate(0, s * 0.85); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); bearVec(c, s, o); }, { pal: PAL, alpha: o.a, mono: o.mono });
   }
   BB.bear = bear;
   // the head alone, big (the roar, the awakening): (x, y) the back of the skull, L the head's length in pixels
   function head(ctx, x, y, L, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.bearHead) { SW.sculpt.blit(ctx, SW.beasts.bearHead(L, o), x, y, dir, o.a); return; }
     const s = L / 0.3;
     PX.sprite(ctx, x + dir * s * 0.1, y + s * 0.02, s * 0.66, s * 0.56, c => { c.translate(-dir * s * 0.1, 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot);
       poly(c, [[-0.12, -0.16], [0.06, -0.12], [0.04, 0.1], [-0.05, 0.15], [-0.09, 0.08], [-0.15, 0.11], [-0.13, 0.03], [-0.2, -0.01], [-0.14, -0.06], [-0.19, -0.12]].map(q => [q[0] * s, q[1] * s]), C.m);   // the neck's ragged ruff
@@ -132,6 +134,7 @@
   // a foreleg alone, sweeping (Maul, the combo, a missed hug): (x, y) the shoulder; ang the arm's direction; s the bear's size
   function paw(ctx, x, y, s, ang, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.bearPaw) { SW.sculpt.blit(ctx, SW.beasts.bearPaw(s, ang, o), x, y, 1, o.a); return; }
     PX.sprite(ctx, x, y, s * 1.2, s * 1.2, c => { c.rotate(ang - PI / 2); foreleg(c, s * 1.35, 0, -0.25, C.v, s * 0.17); c.strokeStyle = C.hi; c.lineWidth = Math.max(1, s * 0.05); c.beginPath(); c.moveTo(-s * 0.05, s * 0.05); c.lineTo(-s * 0.05, s * 0.4); c.stroke(); }, { pal: PAL, alpha: o.a, mono: o.mono });   // frost-lit, so it reads on a dark arena
   }
   const gouge = (ctx, x, y, ang, size, k) => PX.claws(ctx, x, y, ang, size, k, [C.d0, C.m, C.hi], 4);
@@ -259,10 +262,11 @@
   }
 
   // ================= W+O: Feral Pounce: the bear leaps with him and rakes on every maul =================
-  let pounce = null;   // { p, n, z }: while it lasts, its maul slashes (colour #ff5a5a) become the bear's rakes
+  let pounce = null;   // { p, n, z }: while it lasts, its maul slashes (the beast style's first colour: red, or his bear's coat since js/wild-show.js) become the bear's rakes
+  const rakeCol = () => { const st = SW.skillfx && SW.skillfx.STYLE && SW.skillfx.STYLE.beast; return st && st.c ? st.c[0] : '#ff5a5a'; };
   const _slash = fx.slash;
   fx.slash = function (x, y, dir, kind, col) {
-    if (pounce && col === '#ff5a5a' && pounce.p && Math.abs(x - pounce.p.x) < 40) {
+    if (pounce && (col === '#ff5a5a' || col === rakeCol()) && pounce.p && Math.abs(x - pounce.p.x) < 40) {
       const q = pounce, n = ++q.n, d = dir || 1;
       q.z.shots.push(new Vis(x, y, 14, (ctx, sx, sy, t) => {
         if (n >= 2 && t < 5) PX.impact(ctx, sx + d * 6, sy, t / 5, 63);

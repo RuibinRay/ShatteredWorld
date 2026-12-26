@@ -28,7 +28,7 @@
   const vn = (x, y) => { const X = floor(x), Y = floor(y), u = x - X, v = y - Y, a = h2(X, Y), b = h2(X + 1, Y), c = h2(X, Y + 1), d = h2(X + 1, Y + 1), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return a + (b - a) * s + (c - a) * t + (a - b - c + d) * s * t; };
   SP.h2 = h2; SP.vn = vn;
 
-  // ================= palettes: 1 dark, 2 main, 3 light, 4 white, 5 second, 6 third, 7 edge, 8-12 rainbow =================
+  // ================= palettes: 1 dark, 2 main, 3 light, 4 white, 5 second, 6 third, 7 edge, 8-12 rainbow, 13-18 the tones between =================
   const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const mul = (c, k) => c.map(v => Math.min(255, Math.round(v * k)));
   const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
@@ -36,11 +36,12 @@
   const pack = c => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
   function palette(id, main, light, st) {
     const key = id + main + light + (st || ''); if (PALS[key]) return PALS[key];
-    const m = hex(main), l = hex(light), sc = K.STYLE[st] ? K.STYLE[st].c.map(hex) : [m, l, m];
+    const m = hex(main), l = hex(light), own = SW.wild && SW.wild.hair && SW.wild.hair[id], sc = own ? own.map(hex) : K.STYLE[st] ? K.STYLE[st].c.map(hex) : [m, l, m];
     let m2 = m; if (lum(m) > 205) m2 = mul(m, 0.78);   // a nearly white hero still needs a body colour
     const dk = mul(m2, 0.42); dk[2] = Math.min(255, dk[2] + 18);
     const edge = mul(m2, 0.16); edge[2] += 14;
     const P0 = [[0, 0, 0], dk, m2, l, [255, 255, 255], sc[0], sc[2] || sc[1], edge, [255, 77, 109], [255, 159, 28], [255, 224, 102], [82, 222, 151], [76, 201, 240]];
+    const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), wt = [255, 255, 255]; P0.push(mix(dk, m2, 0.5), mix(m2, l, 0.5), mix(l, wt, 0.55), mix(edge, dk, 0.55), mix(l, wt, 0.25), mix(m2, l, 0.25));   // 13-18: the tones between
     const p32 = new Uint32Array(P0.length); P0.forEach((c, i) => { p32[i] = i ? pack(c) : 0; });
     const css = P0.map(c => 'rgb(' + c.join() + ')');
     return (PALS[key] = { p32, css });
@@ -52,53 +53,69 @@
   // t: age 0 -> 1, sd: seed. gone(s, t): how far the stroke has broken up here (the tail goes first)
   const gone = (s, t) => clamp01(t * 1.75 - s * 0.75);
   const fr = v => v - floor(v);
+  const TN = [16, 1, 13, 2, 18, 14, 3, 17, 15, 4], tone = v => TN[v <= 0 ? 0 : v >= 1 ? 9 : floor(v * 10)]; SP.tone = tone;   // 0 dark -> 1 white
   const M = {
-    steel(s, d, x, y, t, sd) { const r = h2(floor(d * 5 + 9), sd); if (s < r * 0.55 + t * 1.1 - 0.1) return 0; return d > 0.5 ? 4 : d > 0 ? 3 : d > -0.55 ? 2 : 1; },
-    flame(s, d, x, y, t, sd) { const n = vn(x / 4.5 + sd, y / 4.5 + t * 7), e = abs(d) + n * (1.25 - s * 0.7) - 0.25; if (e > 1) return 0; if (vn(x / 3 + 40, y / 3 + t * 5) < gone(s, t)) return 0; const c = s * 0.9 - e * 0.55 - t * 0.75 + 0.42; return c > 0.72 ? 4 : c > 0.42 ? 3 : c > 0.08 ? 2 : 1; },
+    // a cutting edge: white-hot at the rim and the head, brushed streaks behind it, torn into threads at the tail
+    steel(s, d, x, y, t, sd) { const r = h2(floor(d * 8 + 16), sd); if (s < r * 0.62 + t * 1.1 - 0.12) return 0; const k = h2(floor(d * 13 + 40), sd + 3) - 0.5; if (d > 0.84 - s * 0.16) return k > -0.34 ? 4 : 15; return tone(0.1 + (d + 1) * 0.33 + s * 0.2 + k * 0.36 - t * 0.2); },
+    // a paw: the coat streaming behind in strands, torn at the tail, and three hooked claws at the head
+    claw(s, d, x, y, t, sd) { return M.hide(s, d, x, y, t, sd, 0); },
+    tiger(s, d, x, y, t, sd) { return M.hide(s, d, x, y, t, sd, 1); },
+    hide(s, d, x, y, t, sd, striped) {
+      if (s > 0.83) { const q = (d + 1) * 1.5, i = floor(q), f = abs(q - i - 0.5) * 2, w = (1 - s) / 0.17 * 0.8; if (i > 2) return 0; if (f < w) return f < w * 0.45 ? 4 : d > 0 ? 17 : 3; if (s > 0.9) return 0; }
+      const k = floor(d * 8.5 + 20 + 0.5 * sin(s * 9 + sd)), r = h2(k, sd); if (s < r * 0.55 + t * 1.12 - 0.12 || abs(d) > 0.8 + 0.2 * h2(k, floor(s * 11) + sd)) return 0;
+      if (striped) { const b = s * 7 + abs(d) * 1.1 + h2(k, sd + 2) * 0.3, f = b - floor(b); if (f < 0.32 - abs(d) * 0.12) return 16; }
+      return tone(0.2 + r * 0.26 + (d + 1) * 0.17 + s * 0.16 - t * 0.2 + (h2(floor(s * 26 + r * 9), k) > 0.82 ? 0.2 : 0));
+    },
+    flame(s, d, x, y, t, sd) { const n = vn(x / 4.5 + sd, y / 4.5 + t * 7), e = abs(d) + n * (1.25 - s * 0.7) - 0.25; if (e > 1) return 0; if (vn(x / 3 + 40, y / 3 + t * 5) < gone(s, t)) return 0; return tone(0.17 + (s * 0.9 - e * 0.55 - t * 0.75 + 0.42) * 0.95 + (vn(x / 2.1 + sd * 3, y / 2.7 + t * 9) - 0.5) * 0.34); },
     volt(s, d, x, y, t, sd) { const q = s * 9, i = floor(q), f = q - i, tk = floor(t * 7), o0 = (h2(i, sd + tk) - 0.5) * 1.5, o1 = (h2(i + 1, sd + tk) - 0.5) * 1.5, o = o0 + (o1 - o0) * f, e = abs(d - o); if (s < t * 1.15 - 0.12) return 0; if (e < 0.16) return 4; if (e < 0.34) return 3; if (e < 0.5) return 2; const b = abs(d + o * 0.8 + (h2(i, sd + 5) - 0.5) * 0.7); return b < 0.1 && h2(i, sd + 9 + tk) > 0.4 ? 3 : 0; },
-    water(s, d, x, y, t, sd) { const lim = 0.82 + 0.2 * sin(s * 20 + t * 9 + sd); if (d > lim || d < -0.95) return 0; if (h2(x >> 1, y >> 1) < gone(s, t) * 1.1) return 0; return d > lim - 0.28 ? 4 : d > lim - 0.6 ? 3 : fr(s * 5 + d * 0.6 + t) < 0.22 ? 3 : d > -0.4 ? 2 : 1; },
-    ice(s, d, x, y, t, sd) { const c = floor(s * 8), r = h2(c, sd), lim = 0.55 + 0.45 * (1 - abs(fr(s * 8) - 0.5) * 2) * (0.5 + r); if (d > lim || d < -lim) return 0; if (h2(c, sd + 3) * 0.9 < gone(s, t)) return 0; const v = r + (d > 0 ? 0.25 : -0.15) + (fr(s * 8) < 0.5 ? 0.12 : 0); return v > 0.85 ? 4 : v > 0.45 ? 3 : v > 0.15 ? 2 : 1; },
+    water(s, d, x, y, t, sd) { const lim = 0.82 + 0.2 * sin(s * 20 + t * 9 + sd); if (d > lim || d < -0.95) return 0; if (h2(x >> 1, y >> 1) < gone(s, t) * 1.1) return 0; if (d > lim - 0.2) return h2(x >> 1, y + sd) > 0.24 ? 4 : 15; const c = vn(x / 5 + t * 4, y / 3 + sd), w = abs(fr(s * 5 + d * 0.6 + t + c * 0.5) - 0.5) * 2; return tone(0.16 + (d + 1) * 0.25 + (w < 0.2 ? 0.34 : 0) + (c - 0.5) * 0.26 - t * 0.1); },   // foam on the crest, light caught in the body
+    ice(s, d, x, y, t, sd) { const c = floor(s * 8), f = fr(s * 8), r = h2(c, sd), lim = 0.55 + 0.45 * (1 - abs(f - 0.5) * 2) * (0.5 + r); if (d > lim || d < -lim) return 0; if (h2(c, sd + 3) * 0.9 < gone(s, t)) return 0; if (abs(d - 0.1) < 0.09 || d > lim - 0.1) return 4; return tone(0.3 + r * 0.26 + (d > 0.1 ? 0.24 : -0.16) + (f < 0.5 ? 0.1 : -0.06) + ((x + y * 2) % 9 === 0 ? 0.2 : 0)); },   // facets with a bright ridge
     stone(s, d, x, y, t, sd) {   // broken rock: uneven lumps, lit from above
       const G0 = 6, gx = floor(x / G0), gy = floor(y / G0); let b1 = 99, b2 = 99, r = 0, ox = 0, oy = 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = h2(gx + i + sd, gy + j), b = h2(gx + i, gy + j + sd + 31), px = (gx + i + a) * G0, py = (gy + j + b) * G0, e = abs(x - px) + abs(y - py) * 1.2; if (e < b1) { b2 = b1; b1 = e; r = a; ox = x - px; oy = y - py; } else if (e < b2) b2 = e; }
       if (abs(d) + r * 0.5 > 1.12 || r < gone(s, t)) return 0;
-      if (b2 - b1 < 1.1) return 1; return oy + ox * 0.4 < -1.6 ? 3 : oy > 1.8 ? 1 : r > 0.9 ? 4 : 2;
+      if (b2 - b1 < 1) return 1; return tone(0.46 - oy * 0.1 - ox * 0.045 + (r - 0.5) * 0.22 + (h2(x, y) - 0.5) * 0.18);
     },
-    sand(s, d, x, y, t) { const r = h2(x, y), dens = (1.15 - abs(d)) * (0.35 + s * 0.9) - t * 0.95; if (r > dens) return 0; return r > 0.7 ? 1 : d > 0.45 ? 4 : r > 0.35 ? 2 : 3; },
-    shadow(s, d, x, y, t, sd) { const e = abs(d) + vn(x / 5 + sd, y / 5 - t * 4) * 0.5 * (1.3 - s); if (e > 1) return 0; if (vn(x / 3, y / 3 + 9) < gone(s, t)) return 0; return e > 0.74 ? 3 : e > 0.6 ? 2 : fr(d * 2.5 + s * 2) < 0.16 ? 2 : 1; },
-    ink(s, d, x, y, t, sd) { const b = h2(floor(d * 7 + 20), sd); if (s < b * 0.7 + t - 0.12) return 0; if (abs(d) > 0.84 + 0.16 * vn(x / 3, y / 3)) return 0; return d > 0.62 ? 2 : b > 0.8 ? 3 : 7; },
-    silk(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.15) return 0; const q = d + sin(s * 6.5 + sd + t * 3) * 0.42; const a = abs(q), b = abs(q - 0.55), c = abs(q + 0.55); return a < 0.15 ? 4 : a < 0.24 ? 2 : b < 0.13 ? 3 : c < 0.13 ? 2 : 0; },
+    sand(s, d, x, y, t) { const r = h2(x, y), dens = (1.15 - abs(d)) * (0.35 + s * 0.9) - t * 0.95; if (r > dens) return 0; return tone(0.16 + (d + 1) * 0.25 + r * 0.5 + (vn(x / 6, y / 3) - 0.5) * 0.3); },
+    shadow(s, d, x, y, t, sd) { const e = abs(d) + vn(x / 5 + sd, y / 5 - t * 4) * 0.5 * (1.3 - s); if (e > 1) return 0; if (vn(x / 3, y / 3 + 9) < gone(s, t)) return 0; const w = vn(x / 2.6 + sd, y / 6 - t * 6); return e > 0.8 ? 3 : e > 0.7 ? 18 : tone(e * 0.3 + (w > 0.6 ? (w - 0.6) * 1.3 : 0)); },   // black, smoking, lit only round the rim
+    ink(s, d, x, y, t, sd) { const k = floor(d * 14 + 30), b = h2(floor(d * 7 + 20), sd); if (s < b * 0.7 + t - 0.12) return 0; if (abs(d) > 0.84 + 0.16 * vn(x / 3, y / 3)) return 0; if (s < 0.75 && h2(k, sd + 9) > 0.66 && vn(x / 5, k) > 0.44) return 0; return d > 0.62 ? 2 : b > 0.8 ? 3 : h2(k, sd + 2) > 0.7 ? 1 : 7; },   // a loaded brush, dry where it ran out
+    silk(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.15) return 0; const q = d + sin(s * 6.5 + sd + t * 3) * 0.42, a = abs(q), b = abs(q - 0.55), c = abs(q + 0.55); return a < 0.24 ? tone(1.02 - a * 2.6 - (q < 0 ? 0.2 : 0)) : b < 0.16 ? tone(0.78 - b * 2.2) : c < 0.16 ? tone(0.5 - c * 2) : 0; },
     chip(s, d, x, y, t, sd, W0, H0) { if (abs(d) < 0.14 && s > t * 1.3) return 4; const cs = 7, cx = floor(x / cs), cy = floor(y / cs), r = h2(cx + sd, cy), a = r * 6.28 + t * 3, lx = x - cx * cs - 3, ly = y - cy * cs - 3, u = lx * cos(a) + ly * sin(a), v = -lx * sin(a) + ly * cos(a); if (h2(cx, cy + sd) < 0.22 + gone(s, t) * 0.9 - s * 0.2) return 0; if (abs(u) > (W0 || 3) || abs(v) > (H0 || 1.6)) return 0; return v < -0.6 ? 4 : r > 0.55 ? 3 : 2; },
     card(s, d, x, y, t, sd) { const c = M.chip(s, d, x, y, t, sd, 2.6, 2.1); return c === 2 ? 4 : c === 3 ? (h2(floor(x / 7), floor(y / 7) + 3) > 0.5 ? 6 : 2) : c; },
     feather(s, d, x, y, t, sd) { const c = M.chip(s, d, x, y, t, sd, 3.6, 1); return c === 4 && abs(d) < 0.14 ? 3 : c === 4 ? 3 : c ? (c === 3 ? 2 : 1) : 0; },
-    band(s, d, x, y, t, sd) { if (s < t * 1.15 - 0.1) return 0; const q = fr(d * 1.6 - t * 2.2 + 0.1); return q < 0.2 ? 4 : q < 0.4 ? 3 : q < 0.55 ? 2 : 0; },
+    band(s, d, x, y, t, sd) { if (s < t * 1.15 - 0.1) return 0; const v = 0.5 + 0.5 * cos((d * 1.7 - t * 2.2) * PI * 2), e = v * (1.1 - abs(d) * 0.35) + (h2(x, y) - 0.5) * 0.14; return e < 0.44 ? 0 : tone((e - 0.36) * 1.5); },   // waves of air: bright crests, nothing between
     prism(s, d, x, y, t) { if (h2(x, y) * 0.8 < gone(s, t)) return 0; if (d > 0.72) return 4; return 8 + Math.min(4, Math.max(0, floor((d + 1) * 2.9))); },
-    glass(s, d, x, y, t, sd) { const c = floor(s * 7 + d * 1.2), r = h2(c, sd); if (h2(c, sd + 7) * 0.95 < gone(s, t)) return 0; if (fr(s * 7 + d * 1.2) < 0.13) return 4; return r > 0.75 ? 4 : r > 0.4 ? 3 : r > 0.15 ? 2 : 0; },
-    slime(s, d, x, y, t, sd) { const lim = 0.86 + 0.18 * sin(s * 9 + sd + t * 4); if (d > lim) return 0; const drip = 1 + 0.9 * t * h2(x >> 2, sd); if (d < -drip * lim) return 0; if (vn(x / 6, y / 6 + sd) < gone(s, t)) return 0; return d > lim - 0.22 ? 3 : d > 0.2 && d < 0.5 && fr(s * 4) < 0.4 ? 4 : d < -0.45 ? 1 : 2; },
-    gear(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.12) return 0; if (abs(d) < 0.22) return d > 0 ? 4 : 3; if (d > 0.22) return fr(s * 11 + 0.1) < 0.34 && d < 0.95 ? 2 : 0; return d > -0.5 ? 1 : 0; },
-    puff(s, d, x, y, t, sd) { const n = vn(x / 5 + sd, y / 5 - t * 3), v = n + (1 - abs(d)) * 0.8 - 0.35 - t * 0.55 * (1.3 - s); if (v < 0.35) return 0; return v > 0.98 ? 4 : v > 0.72 ? 3 : v > 0.5 ? 2 : 1; },
-    space(s, d, x, y, t, sd) { if (abs(d) > 0.96) return 0; if (vn(x / 4, y / 4 + sd) < gone(s, t)) return 0; if (d > 0.66) return 4; if (d > 0.42) return 3; if (h2(x, y + sd) > 0.955) return 4; return d < -0.6 ? 2 : 1; },
-    chain(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.12) return 0; const q = fr(s * 9), i = floor(s * 9) & 1; if (i) return abs(d) < 0.24 ? (d > 0 ? 3 : 1) : 0; const a = abs(d), b = abs(q - 0.5) * 2; if (a > 0.85) return 0; return a > 0.42 || b > 0.62 ? (d > 0.4 ? 4 : d > -0.4 ? 3 : 2) : 0; },
-    bone(s, d, x, y, t, sd) { const tri = 1 - abs(fr(s * 7) - 0.35) * 1.5, lim = 0.25 + 0.75 * Math.max(0, tri); if (d > lim || d < -0.55) return 0; if (h2(floor(s * 7), sd) < gone(s, t)) return 0; return d > lim - 0.22 ? 4 : d > 0 ? 3 : d > -0.3 ? 2 : 1; },
-    comb(s, d, x, y, t, sd) { const cy = floor(y / 5), ox = cy & 1 ? 3 : 0, cx = floor((x + ox) / 6), r = h2(cx + sd, cy); if (abs(d) > 0.95 || r < gone(s, t)) return 0; const lx = x + ox - cx * 6, ly = y - cy * 5; return lx === 0 || ly === 0 ? 1 : r > 0.7 ? 4 : r > 0.35 ? 3 : 2; },
-    leaf(s, d, x, y, t, sd) { if (abs(d) < 0.2 && s > t * 1.2) return d > 0 ? 3 : 1; const q = s * 8 + (d > 0 ? 0 : 0.5), i = floor(q), f = fr(q) - 0.5, e = abs(f) * 2 + abs(abs(d) - 0.55) * 2; if (e > 0.95 || h2(i, sd) < gone(s, t)) return 0; return f < 0 ? 3 : 2; },
+    glass(s, d, x, y, t, sd) { const q = s * 7 + d * 1.2, c = floor(q), r = h2(c, sd), f = fr(q); if (h2(c, sd + 7) * 0.95 < gone(s, t)) return 0; if (f < 0.1) return 4; if (r < 0.12) return 0; return tone(0.22 + r * 0.46 + (f < 0.5 ? 0.18 : 0) + (abs(fr(q * 2 + d * 0.7) - 0.5) < 0.09 ? 0.3 : 0) + d * 0.1); },   // panes, each with its own streak of light
+    slime(s, d, x, y, t, sd) { const lim = 0.86 + 0.18 * sin(s * 9 + sd + t * 4); if (d > lim) return 0; const drip = 1 + 0.9 * t * h2(x >> 2, sd); if (d < -drip * lim) return 0; if (vn(x / 6, y / 6 + sd) < gone(s, t)) return 0; if (d > 0.2 && d < 0.5 && fr(s * 4) < 0.4) return 4; const cx = floor(x / 6), cy = floor(y / 6), b = Math.hypot(x - cx * 6 - 3, y - cy * 6 - 3); if (h2(cx + sd, cy) > 0.72 && b < 2.6) return b > 1.5 ? 17 : 13; return tone(0.2 + (d / lim + 1) * 0.3 + (d > lim - 0.2 ? 0.16 : 0)); },   // glossy, with bubbles in it
+    gear(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.12) return 0; if (abs(d) < 0.24) return d > 0.08 ? 4 : d > -0.1 ? 15 : 13; if (d > 0.24) { const f = fr(s * 11 + 0.1); return f < 0.4 && d < 0.95 ? (f < 0.1 ? 3 : f > 0.3 ? 16 : 2) : 0; } return d > -0.58 ? ((x + y) & 3 ? 1 : 13) : 0; },
+    puff(s, d, x, y, t, sd) { const n = vn(x / 5 + sd, y / 5 - t * 3), v = n + (1 - abs(d)) * 0.8 - 0.35 - t * 0.55 * (1.3 - s); if (v < 0.35) return 0; return tone((v - 0.35) * 1.15 + d * 0.14 + (vn(x / 2.4, y / 2.4 + sd) - 0.5) * 0.26); },
+    space(s, d, x, y, t, sd) { if (abs(d) > 0.96) return 0; if (vn(x / 4, y / 4 + sd) < gone(s, t)) return 0; if (d > 0.72) return 4; if (d > 0.5) return 15; const r = h2(x, y + sd); if (r > 0.965) return 4; if (r > 0.94) return 3; const n = vn(x / 7 + sd, y / 5 + t); return d < -0.7 ? 2 : tone((n - 0.4) * 0.95 + (d + 1) * 0.06); },   // night with a cloud of light in it
+    chain(s, d, x, y, t, sd) { if (s < t * 1.2 - 0.12) return 0; const q = fr(s * 9), i = floor(s * 9) & 1; if (i) return abs(d) < 0.26 ? (d > 0.08 ? 15 : d > -0.08 ? 3 : 16) : 0; const a = abs(d), b = abs(q - 0.5) * 2; if (a > 0.85) return 0; return a > 0.42 || b > 0.62 ? tone(0.46 + d * 0.5 + (a > 0.7 ? -0.12 : 0.06)) : 0; },
+    bone(s, d, x, y, t, sd) { const tri = 1 - abs(fr(s * 7) - 0.35) * 1.5, lim = 0.25 + 0.75 * Math.max(0, tri); if (d > lim || d < -0.55) return 0; if (h2(floor(s * 7), sd) < gone(s, t)) return 0; return d > lim - 0.16 ? 4 : tone(0.42 + d * 0.42 - (h2(x, y + sd) > 0.86 ? 0.26 : 0) - (abs(fr(s * 7) - 0.35) < 0.05 ? 0.2 : 0)); },
+    comb(s, d, x, y, t, sd) {   // honeycomb: six-sided cells, walls of wax, honey in some of them
+      const W1 = 8, H1 = 7, r0 = Math.round(y / H1), c0 = Math.round((x - (r0 & 1) * W1 / 2) / W1); let b = 99, bx = 0, by = 0, lx = 0, ly = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ry = r0 + j, px = (c0 + i) * W1 + (ry & 1) * W1 / 2, py = ry * H1, ax = abs(x - px), ay = abs(y - py), e = Math.max(ax, ax * 0.5 + ay * 0.94); if (e < b) { b = e; bx = c0 + i; by = ry; lx = x - px; ly = y - py; } }
+      const r = h2(bx + sd, by); if (abs(d) > 0.95 || r < gone(s, t)) return 0; if (b > 3.1) return ly < 0 ? 3 : 2; if (r < 0.34) return b > 2.2 ? 16 : 1; return tone(0.34 + r * 0.24 - ly * 0.07 - lx * 0.04 + (lx < -0.5 && ly < -0.5 && r > 0.6 ? 0.4 : 0));
+    },
+    leaf(s, d, x, y, t, sd) { if (abs(d) < 0.2 && s > t * 1.2) return d > 0 ? 3 : 1; const q = s * 8 + (d > 0 ? 0 : 0.5), i = floor(q), f = fr(q) - 0.5, e = abs(f) * 2 + abs(abs(d) - 0.55) * 2; if (e > 0.95 || h2(i, sd) < gone(s, t)) return 0; if (abs(f) < 0.07) return 1; return tone((f < 0 ? 0.62 : 0.38) + d * 0.14 + (fr(abs(d) * 6 + f * 3) < 0.25 ? -0.14 : 0) - e * 0.12); },   // leaves with a vein and ribs
     blast(s, d, x, y, t, sd) { const c = M.flame(s, d * 0.9, x, y, t, sd); if (s < 0.45 && c) return c > 2 ? 6 : 1; return c; },
     curse(s, d, x, y, t, sd) { const c = M.shadow(s, d, x, y, t, sd); if (!c) return 0; if (c === 1 && abs(d) < 0.35 && fr(s * 6) < 0.3) return 4; return c; }
   };
   SP.matter = M;
   const MATTER = {
     bolt: 'volt', ice: 'ice', fire: 'flame', wind: 'silk', rock: 'stone', sand: 'sand', water: 'water', shadow: 'shadow', void: 'space', light: 'steel', glass: 'glass',
-    petal: 'chip', star: 'space', time: 'gear', smoke: 'puff', metal: 'chain', paper: 'chip', beast: 'steel', string: 'silk', chi: 'band', feather: 'feather', bone: 'bone',
+    petal: 'chip', star: 'space', time: 'gear', smoke: 'puff', metal: 'chain', paper: 'chip', beast: 'claw', string: 'silk', chi: 'band', feather: 'feather', bone: 'bone',
     spore: 'leaf', ink: 'ink', moon: 'steel', sound: 'band', impact: 'steel', blast: 'blast', gravity: 'space', magma: 'flame', thorns: 'leaf',
     magnet: 'volt', card: 'card', ribbon: 'silk', blood: 'water', bee: 'comb', curse: 'curse', prism: 'prism', steam: 'puff', slime: 'slime', spear: 'steel', alchemy: 'slime',
     shield: 'steel', crystal: 'glass', salt: 'sand', mimic: 'chip', mech: 'blast', kite: 'silk', taiji: 'ink', singularity: 'space'
   };
-  const matterOf = id => M[MATTER[K.styleOf(id)]] || M.steel;
+  const OWN = { kova: 'tiger' };
+  const matterOf = id => M[OWN[id] || MATTER[K.styleOf(id)]] || M.steel;
   SP.matterOf = matterOf; SP.MATTER = MATTER;
 
   // ================= the painter: shapes shaded into a small buffer, edged, and stamped on the stage =================
   function makePainter(BW, BH) {
-  const idx = new Uint8Array(BW * BH);
+  const idx = new Uint8Array(BW * BH), fix = new Uint32Array(BW * BH);   // fix: a colour of its own where idx is 255 (the carvings of js/emblems.js)
   const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH;
   const cx2 = cv.getContext('2d', { willReadFrequently: true });
   const img = cx2.createImageData(BW, BH), d32 = new Uint32Array(img.data.buffer);
@@ -154,6 +171,18 @@
         for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(x0, Math.round(xs[k])), e = Math.min(x1, Math.round(xs[k + 1]) - 1); x <= e; x++) if ((!cut || cut[3] * (cut[0] * x + cut[1] * y - cut[2]) > 0) && (!g || vn(x / 3.2 + sd, y / 3.2) * 0.75 + h2(x >> 1, (y >> 1) + sd) * 0.25 > g)) idx[y * BW + x] = c;
       }
     },
+    // a carving (js/emblems.js): its middle at (x, y), k pixels to a unit, squeezed by sx, turned by a (radians). The light stays at the top while
+    // it turns. g, sd, cut as in fill; one: a single palette colour
+    pic(M, x, y, k, sx, a, g, sd, cut, one) {
+      const gr = 0.0048 * (k > 1.7 ? 1 : k < 0.6 ? 0.3 : 0.3 + (k - 0.6) * 0.64), ca = cos(a), sa = sin(a), R = 17 * k, sq = abs(sx) < 0.06 ? 0.06 : sx, [x0, x1, y0, y1] = reach(x - R * abs(sq) - 1, x + R * abs(sq) + 1, y - R, y + R), u0 = M.u / k, n = M.n, c = M.c, mx = Math.sign(sq) || 1;
+      for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+        const X = (px + 0.5 - x) / sq, Y = py + 0.5 - y, ux = floor((X * ca + Y * sa) * u0 + c), uy = floor((Y * ca - X * sa) * u0 + c); if (ux < 0 || uy < 0 || ux >= n || uy >= n) continue; const j = uy * n + ux, m = M.m[j]; if (!m) continue;
+        if (cut && !(cut[3] * (cut[0] * px + cut[1] * py - cut[2]) > 0)) continue; if (g && !(vn(px / 3.2 + sd, py / 3.2) * 0.75 + h2(px >> 1, (py >> 1) + sd) * 0.25 > g)) continue;
+        const q = py * BW + px; if (one) { idx[q] = one; continue; }
+        const K = M.k[m], nx = (M.x[j] * ca - M.y[j] * sa) * mx, ny = M.x[j] * sa + M.y[j] * ca; let t = K.base + K.lit * (nx * 0.0036 - ny * 0.0082) + (M.g[j] < -80 ? M.g[j] * 0.0048 : M.g[j] * gr); const up = -M.x[j] * 0.0035 * sa - ny * 0.0088 - nx * 0.0032; if (up > 0.62) t += (K.lit > 0 ? 0.3 : 0.12) * (up - 0.62) * 2.4; if (K.sheen) { const b = (X * mx * 0.62 + Y) / (k * 10) + 0.42; if (b > -0.13 && b < 0.13) t += K.sheen; else if (b > 0.24 && b < 0.31) t += K.sheen * 0.6; }
+        idx[q] = 255; fix[q] = M.r[m][t <= 0 ? 0 : t >= 1 ? 7 : floor(t * 8)];
+      }
+    },
     // a hoop, w thick, broken up by the matter
     hoop(q, x, y, r, w, ky) {
       ky = ky || 1; const [x0, x1, y0, y1] = reach(x - r - w, x + r + w, y - (r + w) * ky, y + (r + w) * ky);
@@ -164,7 +193,7 @@
   function stamp(ctx, pal, sx, sy, ox, oy, flip, edge, alpha) {
     const p = pal.p32; if (x1b < x0b || y1b < y0b) return;
     const x0 = x0b - 1, x1 = x1b + 1, y0 = y0b - 1, y1 = y1b + 1, ec = edge === false ? 0 : p[7];
-    for (let y = y0; y <= y1; y++) for (let x = x0, j = y * BW + x0; x <= x1; x++, j++) { const c = idx[j]; if (c) d32[j] = p[c]; else d32[j] = ec && ((x > 0 && idx[j - 1]) || idx[j + 1] || (y > 0 && idx[j - BW]) || (y < BH - 1 && idx[j + BW])) ? ec : 0; }
+    for (let y = y0; y <= y1; y++) for (let x = x0, j = y * BW + x0; x <= x1; x++, j++) { const c = idx[j]; if (c) d32[j] = c === 255 ? fix[j] : p[c]; else d32[j] = ec && ((x > 0 && idx[j - 1]) || idx[j + 1] || (y > 0 && idx[j - BW]) || (y < BH - 1 && idx[j + BW])) ? ec : 0; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1; cx2.putImageData(img, 0, 0, x0, y0, w, h);
     ctx.save(); ctx.imageSmoothingEnabled = false; if (alpha !== undefined) ctx.globalAlpha *= alpha; ctx.translate(sx, sy); if (flip) ctx.scale(-1, 1); ctx.drawImage(cv, x0, y0, w, h, x0 - ox, y0 - oy, w, h); ctx.restore();
   }
@@ -233,10 +262,11 @@
   // Itsuki's five elements, turning hit by hit (the colours js/herostyle.js gives him)
   const WHEEL = [['flame', '#ff6b35', '#ffd24a'], ['silk', '#3fcf8a', '#eafff4'], ['volt', '#ffc02e', '#ffffff'], ['stone', '#c8a05a', '#f0d9a8'], ['water', '#4cc9f0', '#eafcff']];
 
+  const COAT = { kova: ['#ee8a2a', '#ffe2a4'], brann: ['#86a8c6', '#eef8ff'] };   // the coat of their own beast
   const lookOf = (id, n) => {
     const h = D.heroes[id]; if (!h) return null; const st = K.styleOf(id);
     if (id === 'itsuki') { const w = WHEEL[((n || 0) % 5 + 5) % 5]; return { m: M[w[0]], pal: palette(id, w[1], w[2], st) }; }
-    return { m: matterOf(id), pal: palette(id, h.color || '#ffffff', h.colorHi || '#ffffff', st) };
+    const own = COAT[id]; return { m: matterOf(id), pal: palette(id, own ? own[0] : h.color || '#ffffff', own ? own[1] : h.colorHi || '#ffffff', st) };
   };
   SP.lookOf = lookOf;
 

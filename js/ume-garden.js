@@ -96,6 +96,7 @@
   // ---------- the corpse flower: (x, y) the floor; snap 0 (open) -> 1 (jaws shut); s its size ----------
   function corpse(ctx, x, y, s, snap, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.flytrap) { SW.sculpt.blit(ctx, SW.beasts.flytrap(s, clamp01(snap), o), x, y, 1, o.a); return; }   // sculpted: js/beasts4.js
     PX.sprite(ctx, x, y - s * 0.6, s * 2.6, s * 1.6, c => {
       c.translate(0, s * 0.6);
       const sn = clamp01(snap);

@@ -160,22 +160,27 @@
   }
 
   // ================= crisp sprites =================
+  const SB = () => SW.beasts && SW.beasts.on !== false && SW.beasts, SC = SW.sculpt;   // js/beasts.js: fur, feathers and shell (2026-12-26)
   function tiger(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB() && !o.armor) return SC.blit(ctx, SB().tiger(s, o), x, y, dir, o.a);
     PX.sprite(ctx, x - dir * s * 0.2, y - s * 0.5, s * 3, s * 1.9, c => { c.translate(s * 0.2 * (dir < 0 ? -1 : 1), s * 0.5); c.scale((dir < 0 ? -1 : 1) * (o.stretch || 1), 1 / Math.sqrt(o.stretch || 1)); if (o.rot) c.rotate(o.rot); tigerVec(c, s, o); }, { pal: o.armor ? ALL : TP, alpha: o.a, mono: o.mono });
   }
   function eagle(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SB()) return SC.blit(ctx, SB().eagle(s, o), x, y, dir, o.a);
     PX.sprite(ctx, x - dir * s * 0.3, y, s * 4, s * 3.4, c => { c.translate(s * 0.3 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot); eagleVec(c, s, o); }, { pal: EP, alpha: o.a, mono: o.mono });
   }
   function shell(ctx, x, y, r, o) {
     o = o || {};
+    if (SB()) return SC.blit(ctx, SB().shell(r, o), x, y, 1, o.a);
     PX.sprite(ctx, x, y, r * 3.4, r * 3.4, c => shellVec(c, r, o), { pal: SP, alpha: o.a, mono: o.mono });
   }
   // the chimera: the tiger armoured in jade, with the eagle's wings; (x, y) the ground under it
   function chimera(ctx, x, y, s, dir, o) {
     o = o || {};
     const w = o.wing === undefined ? 0.75 + 0.2 * Math.sin((o.t || 0) * 0.08) : o.wing;
+    if (SW.beasts && SW.beasts.chimera) { SW.sculpt.blit(ctx, SW.beasts.chimera(s, Object.assign({}, o, { wing: w })), x, y, dir, o.a); return; }   // sculpted: js/beasts4.js
     PX.sprite(ctx, x - dir * s * 0.2, y - s * 0.9, s * 3.2, s * 3, c => {
       c.translate(s * 0.2 * (dir < 0 ? -1 : 1), s * 0.9); c.scale(dir < 0 ? -1 : 1, 1);
       c.save(); c.translate(s * 0.06, -s * 0.66); eWing(c, s * 0.8, 0, 0, w, true, 0); c.restore();
@@ -186,6 +191,7 @@
   // the tiger's (or the chimera's) head alone, roaring: (x, y) the back of the skull
   function tigerHead(ctx, x, y, s, dir, o) {
     o = o || {};
+    if (SW.beasts && SW.beasts.tigerHead) { SW.sculpt.blit(ctx, SW.beasts.tigerHead(s, o), x, y, dir, o.a); return; }
     PX.sprite(ctx, x + dir * s * 0.12, y, s * 1.2, s * 1.1, c => {
       c.translate(-s * 0.12 * (dir < 0 ? -1 : 1), 0); c.scale(dir < 0 ? -1 : 1, 1); if (o.rot) c.rotate(o.rot);
       c.beginPath(); c.moveTo(-s * 0.3, -s * 0.6); c.lineTo(s * 0.9, -s * 0.6); c.lineTo(s * 0.9, s * 0.6); c.lineTo(-s * 0.02, s * 0.36); c.lineTo(-s * 0.3, s * 0.04); c.closePath(); c.clip();
