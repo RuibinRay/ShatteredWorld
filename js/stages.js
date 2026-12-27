@@ -109,7 +109,7 @@
   const floorHaz = s => s.train || s.flood || s.floorHaz;   // the hazards that sweep the floor: the train, the rootlight (floorHaz: crazy-core.js stages)
   const danger = s => { const h = floorHaz(s); return !!(h && (h.warn > 0 || h.run)); };
   // whether this bot heeds a warning: Easy about half the time, Normal three in four, Hard always (asked once per warning)
-  const heeds = (f, h) => { if (!h.heed) h.heed = {}; if (h.heed[f.i] === undefined) { const d = V.mode === 'bvb' && f.i === 1 ? V.diff2 : V.diff; h.heed[f.i] = Math.random() < [0.45, 0.75, 1, 1][d | 0]; } return h.heed[f.i]; };
+  const heeds = (f, h) => { if (!h.heed) h.heed = {}; if (h.heed[f.i] === undefined) { const d = V.mode === 'bvb' && f.i === 1 ? V.diff2 : V.diff; h.heed[f.i] = Math.random() < [0.45, 0.75, 1, 1, 1][d | 0]; } return h.heed[f.i]; };
   const quiet = () => { ['attack', 'skill', 'special', 'awaken', 'dash', 'throw', 'down', 'charge', 'guard'].forEach(k => { I.now[k] = false; I.consume(k); }); };   // held and remembered presses alike
   function botHelp(p, f, s) {
     const foe = V.f[1 - f.i] && V.f[1 - f.i].p;

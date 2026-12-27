@@ -21,16 +21,16 @@
   // Entry "Play": you pick a hero and play your own matches against the bots; "Watch": bots only. Every other match is
   // bot against bot at the menu's bot level, watched at the chosen speed, or settled at once with "Bot matches: Skip".
   const TSIZE = [['8 heroes', 8], ['16 heroes', 16], ['32 heroes', 32], ['64 heroes', 64], ['All heroes', 0]], ENTRY = ['Play', 'Watch'], TSKIP = ['Watch', 'Skip'];
-  if (SW.i18n && SW.i18n.add) { SW.i18n.add('es', { '32 heroes': '32 héroes', '64 heroes': '64 héroes' }); SW.i18n.add('zh', { '32 heroes': '32 名英雄', '64 heroes': '64 名英雄' }); }
+  if (SW.i18n && SW.i18n.add) { SW.i18n.add('es', { '32 heroes': '32 héroes', '64 heroes': '64 héroes', Legend: 'Leyenda', 'Speed: Slow': 'Velocidad: Lenta' }); SW.i18n.add('zh', { '32 heroes': '32 名英雄', '64 heroes': '64 名英雄', Legend: '传奇', 'Speed: Slow': '速度：慢速' }); }
   // tournament bot levels: all at the Bots level, a random level each, rising round by round (Easy first, Nightmare
   // final), or set by hand for each bot on the bracket before its match
   const TLV = ['Same', 'Mixed', 'Rising', 'Set each'];   // while a duel runs V.mode is 'duel'
-  const SPEEDS = [['Normal', 1], ['Fast', 2], ['Very fast', 4]];
+  const SPEEDS = [['Normal', 1], ['Fast', 2], ['Very fast', 4], ['Slow', 0.5]], SLOW = 3;   // Slow plays everything at half speed (V.rate)
   const lvOf = f => (f.lv !== undefined ? f.lv : V.diff);   // a bot's level: its own in Bot vs Bot, else the menu's
   // a tournament bot's level (see TLV): its own, or by round when rising
   function tourLv(id) {
     const T = V.tour; if (!T) return V.diff;
-    if ((V.tlv || 0) === 2) { const rounds = Math.round(Math.log2(T.size)), r = T.cur ? T.cur.r : 0; return Math.min(3, Math.round(3 * r / Math.max(1, rounds - 1))); }
+    if ((V.tlv || 0) === 2) { const rounds = Math.round(Math.log2(T.size)), r = T.cur ? T.cur.r : 0; return Math.min(TOP, Math.round(TOP * r / Math.max(1, rounds - 1))); }
     return T.lv && T.lv[id] !== undefined ? T.lv[id] : V.diff;
   }
   V.tourLv = tourLv;
@@ -52,6 +52,17 @@
   // stays in with the health they had left plus TEAM_HEAL of their maximum (energy carries over too). The last team with a hero wins.
   const FORMATS = ['1 vs 1', '3 vs 3'], TEAM_HEAL = 0.2;
   const team3 = () => V.fmt === 1 && (V.mode === 'pvb' || V.mode === 'pvp' || V.mode === 'bvb' || V.mode === 'arcade' || V.mode === 'surv');
+  // The speed of play. Two bots can be watched at any speed; with a player in it a match runs at Normal or Slow. A story duel keeps
+  // the story's speed, and an online match is always Normal: one player must not slow the other down.
+  const hasSpeed = () => V.mode !== 'duel' && !(SW.online && SW.online.conn);
+  const speedNow = () => (hasSpeed() && (isBvb() || V.speed === SLOW) ? V.speed : 0);
+  const speedStep = d => { V.speed = isBvb() ? (V.speed + SPEEDS.length + d) % SPEEDS.length : speedNow() === SLOW ? 0 : SLOW; };
+  const withSpeed = (rows, before) => { if (hasSpeed() && rows.indexOf('speed') < 0) rows.splice(rows.indexOf(before), 0, 'speed'); return rows; };
+  // the main loop (js/game.js) asks this: at 0.5 the whole game ticks half as often while a fight runs, so the fighters, the stage,
+  // the effects and the round clock all slow down together. The entrance and the wait after a knockout keep their pace
+  V.rate = () => (speedNow() === SLOW && G.scene === 'vs' && V.f && !V.paused && (V.phase === 'fight' || (V.phase === 'ko' && V.t < 40)) ? SPEEDS[SLOW][1] : 1);
+  // at half speed a tick lasts 33 ms: a key tapped quicker than that is kept until the next tick has read it
+  const tapped = {}; window.addEventListener('keydown', e => { if (!e.repeat && V.rate() < 1) tapped[e.code] = true; });
   const teamName = s => (isBvb() ? 'BOT ' + (s + 1) : s === 1 && (V.mode === 'pvb' || V.mode === 'arcade') ? 'BOT' : 'PLAYER ' + (s + 1));
   // Arcade: one player against a ladder of RUNGS bot opponents (1 vs 1 or 3 vs 3), each a full match. The bots get harder
   // (RUNG_LV: Easy, Easy, Normal, Normal, Hard, Hard) and the last one is a legend (in 3 vs 3, the last of its team).
@@ -80,7 +91,7 @@
   ['vs_crater', 'vs_spire', 'vs_foundry'].forEach(n => art.load(n));
   STAGES.push(['Crater Rim', 'vs_crater'], ['Aurelia Spire', 'vs_spire'], ['Deep Foundry', 'vs_foundry'], ['Hidden Gorge', 'vs_clans']);   // vs_clans: theme and backdrop in ninja-core.js
   V.STAGES = STAGES;   // other files add stages of their own (stages.js)
-  const DIFF = ['Easy', 'Normal', 'Hard', 'Nightmare'];   // Nightmare (level 3): js/hardcore.js plays it
+  const DIFF = ['Easy', 'Normal', 'Hard', 'Nightmare', 'Legend'], TOP = DIFF.length - 1;   // Nightmare (level 3): js/hardcore.js plays it; Legend (4): js/legend.js
   // Energy in Versus comes from fighting, not from standing still. GAIN is the menu's "Energy gain" row: [label, multiplier].
   // Per frame: PASSIVE trickle, CHARGE while holding attack + jump (the story charges at 1.25). Per hit landed: HIT_MELEE for
   // a combo hit, HIT_SKILL for a skill / special / summon hit, nothing during the ultimate. The fighter who is hit gets HIT_TAKEN x damage.
@@ -89,7 +100,7 @@
   const GAIN = [['Slow', 0.6 * 1.35], ['Normal', 1.35], ['Fast', 1.6 * 1.35]], PASSIVE = 0.045, CHARGE = 0.6 * 1.4, HIT_MELEE = 10, HIT_SKILL = 3, HIT_TAKEN = 0.5;
   // Perfect block (guard in the last few frames before a hit): frames the attacker is stunned, and how often a bot's
   // well-timed guard counts as perfect on Easy / Normal / Hard.
-  const STUN_MELEE = 60, STUN_RANGED = 30, BOT_PERFECT = [0.1, 0.25, 0.45, 1], BOT_PERFECT_GAP = 180;   // and never two within three seconds
+  const STUN_MELEE = 60, STUN_RANGED = 30, BOT_PERFECT = [0.1, 0.25, 0.45, 1, 1], BOT_PERFECT_GAP = 180;   // and never two within three seconds
   // Versus balance table: every hit a hero lands in Versus is multiplied by their entry; heroes not listed deal normal
   // damage. The story itself is not affected (and the Crater duel switches the table off for its two fighters).
   // The ten legend heroes are NOT listed, by the user's choice: they are meant to be super strong and stay that way here
@@ -255,7 +266,7 @@
     const kinds = shuffled(Array.from({ length: half }, (x, i) => (i < two ? 2 : i < two + one ? 1 : 0))), slots = [];
     kinds.forEach(k => { const pair = k === 2 ? [null, null] : k === 1 ? [ent.shift(), null] : [ent.shift(), ent.shift()]; if (k === 1 && Math.random() < 0.5) pair.reverse(); slots.push(pair[0], pair[1]); });
     V.tour = { size, R: [slots], me, cur: null, last: null, done: false, champ: null, lv: {} };
-    slots.forEach(id => { if (id) V.tour.lv[id] = (V.tlv || 0) === 1 ? Math.random() * 4 | 0 : V.diff; });
+    slots.forEach(id => { if (id) V.tour.lv[id] = (V.tlv || 0) === 1 ? Math.random() * DIFF.length | 0 : V.diff; });
     settle(); V.phase = 'bracket'; V.t = 0;
   }
   function setWin(r, m, w) {
@@ -384,7 +395,7 @@
   // skill (U, or I while U cools down) whenever they can pay for it, with chance `skill`. Then ("make hard bot use more skills too") Hard got skill 0.65. Nightmare is unchanged.
   // Then ("make normal bot weaker"): Normal had become as strong as Hard (51%), so its react 0.75 -> 0.62, aggr 0.75 -> 0.5,
   // every 4 -> 6, ult 0.5 -> 0.35. Bot v bot after: Hard beats Normal 66% (100 rounds), Normal beats Easy about 60% (240).
-  const LV = [{ react: 0.55, aggr: 0.45, every: 7, ult: 0.15, charge: 0.25, skill: 0.7 }, { react: 0.62, aggr: 0.5, every: 6, ult: 0.35, charge: 0.6, skill: 0.75 }, { react: 0.9, aggr: 1, every: 4, ult: 0.9, charge: 1, skill: 0.65 }, { react: 0.9, aggr: 1, every: 4, ult: 0.9, charge: 1 }];
+  const LV = [{ react: 0.55, aggr: 0.45, every: 7, ult: 0.15, charge: 0.25, skill: 0.7 }, { react: 0.62, aggr: 0.5, every: 6, ult: 0.35, charge: 0.6, skill: 0.75 }, { react: 0.9, aggr: 1, every: 4, ult: 0.9, charge: 1, skill: 0.65 }, { react: 0.9, aggr: 1, every: 4, ult: 0.9, charge: 1 }, { react: 0.9, aggr: 1, every: 4, ult: 0.9, charge: 1 }];
   function botThink(f, o, k) {
     const p = f.p, q = o.p, S = f.state, c = LV[lvOf(f)], ai = f.ai || (f.ai = { plan: 'approach', t: 0, n: 0 }), R = Math.random;
     if (V.phase !== 'fight' || p.dead) return;
@@ -427,7 +438,7 @@
       case 'throw': if (!turn()) { if (adx > 22) k[to] = true; else if (ai.n < 4) { k.attack = true; k.dash = true; } } break;
     }
   }
-  V.breakChance = f => [0.15, 0.35, 0.6, 1][lvOf(f)];   // how often a bot breaks a throw (js/throw.js)
+  V.breakChance = f => [0.15, 0.35, 0.6, 1, 1][lvOf(f)];   // how often a bot breaks a throw (js/throw.js)
   function dummyThink(f, o, k) {   // the Training partner
     const p = f.p, dx = o.p.x - p.x;
     if (V.dummy === 3) return botThink(f, o, k);
@@ -442,7 +453,7 @@
     if (f.stunT > 0) { f.stunT--; return; }   // stunned by a perfect block: no moves and no escape until it wears off
     if (f.bot) (V.mode === 'train' ? dummyThink : botThink)(f, V.f[1 - f.i], inp.now);
     else {
-      const km = KEYS[f.i]; for (const a in km) if (km[a].some(c => I.raw[c])) inp.now[a] = true;
+      const km = KEYS[f.i]; for (const a in km) if (km[a].some(c => I.raw[c] || tapped[c])) inp.now[a] = true;
       if (f.i === 0 && V.mode !== 'pvp' && V.gin) for (const a in km) if (V.gin[a]) inp.now[a] = true;   // alone at the keyboard, the story's own controls work too (arrow keys, gamepad)
     }
     for (const a in inp.now) if (!inp.prev[a]) inp.lastHit[a] = SW.frame;
@@ -453,7 +464,7 @@
     const z = V.zone;
     V.t++;
     if (G.hitstop > 0) { G.hitstop--; fx.update(); return; }
-    V.f.forEach(readInput);
+    V.f.forEach(readInput); for (const c in tapped) delete tapped[c];
     V.f.forEach(f => {
       ctx(f);
       const S = f.state, e0 = S.energy, st0 = f.p.state; f.bonus = 0; f.base = 0;
@@ -517,17 +528,17 @@
     if (V.mode === 'pvb' && V.champ === 0 && !SW.profile.ach.vs_win) { G.achieve('vs_win'); V.unlocked = D.heroes[D.achievements.vs_win.hero].name; }
   }
   // ---------- menu rows, pause, move list ----------
-  const menuRows = () => (V.mode === 'pvb' ? ['mode', 'fmt', 'diff', 'stage', 'gain', 'start'] : V.mode === 'pvp' ? ['mode', 'fmt', 'stage', 'gain', 'start'] : V.mode === 'rival' ? ['mode', 'diff', 'gain', 'start']
+  const menuRows = () => withSpeed(V.mode === 'pvb' ? ['mode', 'fmt', 'diff', 'stage', 'gain', 'start'] : V.mode === 'pvp' ? ['mode', 'fmt', 'stage', 'gain', 'start'] : V.mode === 'rival' ? ['mode', 'diff', 'gain', 'start']
     : isBvb() ? ['mode', 'fmt', 'diff', 'diff2', 'stage', 'gain', 'speed', 'start'] : solo() ? ['mode', 'fmt', 'gain', 'start'] : isTour() ? ['mode', 'tsize', 'entry', 'diff', 'tlv', 'tskip', 'speed', 'start']
-    : V.dummy === 3 ? ['mode', 'dummy', 'diff', 'stage', 'start'] : ['mode', 'dummy', 'stage', 'start']);
+    : V.dummy === 3 ? ['mode', 'dummy', 'diff', 'stage', 'start'] : ['mode', 'dummy', 'stage', 'start'], 'start');
   V.menuRows = menuRows;   // stages.js reads it: a preview of the stage while the Stage row is chosen
-  const pauseItems = () => (V.mode === 'train' ? ['resume', 'myhero', 'dummyhero', 'dummy', 'endless', 'onscreen', 'reset', 'moves', 'quit'] : V.mode === 'duel' && !V.duelO.canQuit ? ['resume', 'moves']
-    : isBvb() ? ['resume', 'speed', 'moves', 'quit'] : ['resume', 'moves', 'quit']);
+  const pauseItems = V.pauseItems = () => withSpeed(V.mode === 'train' ? ['resume', 'myhero', 'dummyhero', 'dummy', 'endless', 'onscreen', 'reset', 'moves', 'quit'] : V.mode === 'duel' && !V.duelO.canQuit ? ['resume', 'moves']
+    : isBvb() ? ['resume', 'speed', 'moves', 'quit'] : ['resume', 'moves', 'quit'], 'moves');
   // who a fighter is, in words: "Player 2", "The bot", "Bot 1"
   const whoIs = i => (isBvb() ? 'Bot ' + (i + 1) : V.f[i].bot ? 'The bot' : 'Player ' + (i + 1));
   const pick3 = (label, value) => label + ':  <  ' + value + '  >';
   const heroName = s => (V.f[s] ? D.heroes[V.f[s].hero].name : '');
-  const pauseLabel = id => ({ resume: 'Resume', myhero: pick3('Your hero', heroName(0)), dummyhero: pick3('Dummy hero', heroName(1)), speed: pick3('Speed', SPEEDS[V.speed][0]), dummy: pick3('Dummy', DUMMY[V.dummy]), endless: pick3('Endless energy', V.endless ? 'On' : 'Off'), onscreen: pick3('Moves on screen', V.showMoves ? 'On' : 'Off'),
+  const pauseLabel = id => ({ resume: 'Resume', myhero: pick3('Your hero', heroName(0)), dummyhero: pick3('Dummy hero', heroName(1)), speed: pick3('Speed', SPEEDS[speedNow()][0]), dummy: pick3('Dummy', DUMMY[V.dummy]), endless: pick3('Endless energy', V.endless ? 'On' : 'Off'), onscreen: pick3('Moves on screen', V.showMoves ? 'On' : 'Off'),
     reset: 'Reset positions', moves: 'Move list', quit: V.mode === 'duel' ? 'Give up the duel' : 'Quit to the Versus menu' })[id];
   // Training: change your hero or the dummy's from the pause menu (the next open hero either way; locked ones are skipped)
   function swapHero(s, dir) {
@@ -545,7 +556,7 @@
     if (back || (ok && id === 'resume')) { V.paused = false; sfx('back'); }
     else if ((id === 'myhero' || id === 'dummyhero') && (d || ok)) { swapHero(id === 'myhero' ? 0 : 1, d || 1); sfx('move'); }
     else if (id === 'dummy' && (d || ok)) { V.dummy = (V.dummy + DUMMY.length + (d || 1)) % DUMMY.length; V.f[1].ai = null; sfx('move'); }
-    else if (id === 'speed' && (d || ok)) { V.speed = (V.speed + SPEEDS.length + (d || 1)) % SPEEDS.length; sfx('move'); }
+    else if (id === 'speed' && (d || ok)) { speedStep(d || 1); sfx('move'); }
     else if (id === 'endless' && (d || ok)) { V.endless = !V.endless; sfx('move'); }
     else if (id === 'onscreen' && (d || ok)) { V.showMoves = !V.showMoves; sfx('move'); }
     else if (ok && id === 'reset') { startRound(); V.paused = false; sfx('select'); }
@@ -572,14 +583,14 @@
       const d = (right ? 1 : 0) - (left ? 1 : 0), id = rows[V.row];
       if (d) {
         if (id === 'mode') { V.mode = MODES[(MODES.findIndex(m => m[0] === V.mode) + MODES.length + d) % MODES.length][0]; V.row = 0; }
-        else if (id === 'diff') V.diff = (V.diff + 4 + d) % 4;
-        else if (id === 'diff2') V.diff2 = (V.diff2 + 4 + d) % 4;
+        else if (id === 'diff') V.diff = (V.diff + DIFF.length + d) % DIFF.length;
+        else if (id === 'diff2') V.diff2 = (V.diff2 + DIFF.length + d) % DIFF.length;
         else if (id === 'fmt') V.fmt = 1 - V.fmt;
         else if (id === 'tsize') V.tsize = (V.tsize + TSIZE.length + d) % TSIZE.length;
         else if (id === 'entry') V.entry = 1 - V.entry;
         else if (id === 'tskip') V.tskip = 1 - V.tskip;
         else if (id === 'tlv') V.tlv = ((V.tlv || 0) + TLV.length + d) % TLV.length;
-        else if (id === 'speed') V.speed = (V.speed + SPEEDS.length + d) % SPEEDS.length;
+        else if (id === 'speed') speedStep(d);
         else if (id === 'dummy') V.dummy = (V.dummy + DUMMY.length + d) % DUMMY.length;
         else if (id === 'stage') V.stage = (V.stage + STAGES.length + d) % STAGES.length;
         else if (id === 'gain') V.gain = (V.gain + GAIN.length + d) % GAIN.length;
@@ -642,7 +653,7 @@
       const T = V.tour, cur = T && !T.done ? (T.cur || settle()) : null;   // Set each: A / D the left bot's level, W / S the right one's
       if (cur && (V.tlv || 0) === 3) {
         applyStick(T);   // a match that has just come up takes the levels set before
-        const bump = (id, d, s) => { if (!id || id === T.me) return; T.lv[id] = ((T.lv[id] === undefined ? V.diff : T.lv[id]) + 4 + d) % 4; (T.stick || (T.stick = []))[s] = T.lv[id]; applyStick(T); SW.audio.sfx('move'); };
+        const bump = (id, d, s) => { if (!id || id === T.me) return; T.lv[id] = ((T.lv[id] === undefined ? V.diff : T.lv[id]) + DIFF.length + d) % DIFF.length; (T.stick || (T.stick = []))[s] = T.lv[id]; applyStick(T); SW.audio.sfx('move'); };
         if (left || right) bump(cur.a, right ? 1 : -1, 0);
         if (up || down) bump(cur.b, up ? 1 : -1, 1);
       }
@@ -664,7 +675,7 @@
       if (V.paused) pauseUpdate(ok, back, up, down, left, right);
       else if (back) { V.paused = true; V.pRow = 0; V.pPage = null; SW.audio.sfx('select'); }   // Esc pauses; quitting is on the pause screen
       else {   // Bot vs Bot can run 2 or 4 fight frames per screen frame; a finished match stops it
-        const n = isBvb() ? SPEEDS[V.speed][1] : 1;
+        const n = isBvb() ? Math.max(1, SPEEDS[V.speed][1]) : 1;
         for (let k = 0; k < n && (V.phase === 'intro' || V.phase === 'fight' || V.phase === 'ko'); k++) fightTick();
       }
     }
@@ -693,7 +704,7 @@
       // a bot's level beside its name, in its colour (Easy green ... Nightmare red): the fight never showed how hard the bot was
       const lv = f.bot && V.mode !== 'duel' && V.mode !== 'train' ? DIFF[lvOf(f)] : '', lvw = lv ? SW.textW(SW.i18n ? SW.i18n.tr(lv) : lv) + 5 : 0;
       text(ctx, nm, left ? bx : bx + 190 - lvw, 1, h.color, { align: left ? 'left' : 'right' });   // y 1: clear of the top edge
-      if (lv) text(ctx, lv, left ? bx + SW.textW(nm) + 5 : bx + 190, 1, ['#7dffb2', '#c8d0ff', '#ffb347', '#ff5a7a'][lvOf(f)] || '#8a92b8', { align: left ? 'left' : 'right' });
+      if (lv) text(ctx, lv, left ? bx + SW.textW(nm) + 5 : bx + 190, 1, ['#7dffb2', '#c8d0ff', '#ffb347', '#ff5a7a', '#ffe066'][lvOf(f)] || '#8a92b8', { align: left ? 'left' : 'right' });
       for (let k = 0; k < 3; k++) { const e = SW.clamp((S.energy - k * 100) / 100, 0, 1), ex = left ? bx + k * 34 : bx + 190 - 32 - k * 34; art.rect(ctx, '#05060c', ex - 1, 21, 34, 6); art.rect(ctx, '#22202e', ex, 22, 32, 4); art.rect(ctx, e >= 1 ? h.colorHi : h.color, left ? ex : ex + 32 - Math.round(32 * e), 22, Math.round(32 * e), 4); }
       const aw = SW.clamp(S.awaken / 100, 0, 1), ax = left ? bx + 106 : bx + 4;
       art.rect(ctx, '#05060c', ax - 1, 22, 82, 4); art.rect(ctx, f.p.awakeT > 0 ? h.colorHi : aw >= 1 && SW.frame % 16 < 8 ? '#ffffff' : '#8b5cf6', left ? ax : ax + 80 - Math.round(80 * aw), 23, Math.round(80 * aw), 2);
@@ -713,7 +724,8 @@
         rows.forEach((r, i) => { const y = 53 + i * 9; text(ctx, r.key, 10, y, '#f5c542'); text(ctx, r.name, 56, y, h.colorHi); if (r.cost) text(ctx, r.cost, 178, y, '#bfe8ff', { align: 'right' }); });
       }
     } else if (V.mode === 'duel') text(ctx, 'DUEL', W / 2, 8, '#f5c542', { align: 'center' });   // no clock: it ends when one of them falls
-    if (isBvb() && !V.paused && V.phase !== 'result') text(ctx, 'BOT VS BOT    ' + DIFF[V.diff] + ' - ' + DIFF[V.diff2] + '    Speed: ' + SPEEDS[V.speed][0] + '    Esc: speed and the move list', W / 2, 259, '#8a92b8', { align: 'center' });
+    if (isBvb() && !V.paused && V.phase !== 'result') text(ctx, 'BOT VS BOT    ' + DIFF[V.diff] + ' - ' + DIFF[V.diff2] + '    Speed: ' + SPEEDS[speedNow()][0] + '    Esc: speed and the move list', W / 2, 259, '#8a92b8', { align: 'center' });
+    else if (speedNow() === SLOW && !V.paused && V.phase !== 'result') text(ctx, 'Speed: Slow', W / 2, 259, '#8a92b8', { align: 'center' });
     if (V.mode !== 'train' && V.mode !== 'duel') text(ctx, String(Math.max(0, Math.ceil(V.timer / 60))), W / 2, 6, V.timer < 600 ? '#ff5a5a' : '#ffffff', { align: 'center', scale: 2 });
     if (isSurv() && V.sv) text(ctx, (V.sv.n + 1) % 10 === 0 ? 'LEGEND FIGHT' : 'WINS: ' + V.sv.n, W / 2, 24, (V.sv.n + 1) % 10 === 0 ? '#ff5a5a' : '#f5c542', { align: 'center' });
     if (isArc() && V.arc) text(ctx, V.arc.rung === RUNGS - 1 ? 'FINAL STAGE' : 'STAGE ' + (V.arc.rung + 1) + ' / ' + RUNGS, W / 2, 24, V.arc.rung === RUNGS - 1 ? '#ff5a5a' : '#f5c542', { align: 'center' });
@@ -748,10 +760,10 @@
   }
   function drawPause(ctx) {
     if (V.pPage === 'moves') { drawMoves(ctx, V.f[V.pWho]); return; }
-    const items = pauseItems(), y0 = 104 - items.length * 7;
+    const items = pauseItems(), y0 = Math.max(42, 104 - items.length * 7), gap = items.length > 9 ? 14 : 16;
     ctx.globalAlpha = 0.8; art.rect(ctx, '#05060c', 0, 0, W, H); ctx.globalAlpha = 1;
     text(ctx, V.mode === 'train' ? 'TRAINING' : 'PAUSED', W / 2, y0 - 36, '#f5c542', { align: 'center', scale: 3 });
-    items.forEach((id, i) => { const on = V.pRow === i; text(ctx, (on ? '> ' : '') + pauseLabel(id), W / 2, y0 + i * 16, on ? '#f5c542' : '#ffffff', { align: 'center' }); });
+    items.forEach((id, i) => { const on = V.pRow === i; text(ctx, (on ? '> ' : '') + pauseLabel(id), W / 2, y0 + i * gap, on ? '#f5c542' : '#ffffff', { align: 'center' }); });
     text(ctx, 'W / S: move    A / D: change    J / Enter: choose    Esc: resume', W / 2, 250, '#8a92b8', { align: 'center' });
   }
   function drawMoves(ctx, f) {   // one fighter's full move list
@@ -781,7 +793,7 @@
       text(ctx, V.mode === 'train' ? 'Practise against a dummy: no timer, endless energy, moves on screen.' : V.mode === 'rival' ? 'One fall, no clock, at the Crater: you against the lead hero of the other road.'
         : isTour() ? 'A knockout bracket, best of three. Fight your way to the title, or watch the bots.'
         : isArc() ? 'Climb six stages against ever harder bots. A legend waits at the top.' : isSurv() ? 'Beat as many bots as you can. Every tenth one is a legend.' : team3() ? 'Teams of three. When a hero falls, the next one steps in.' : isBvb() ? 'Sit back and watch two bots fight, best of three.' : 'Two heroes, best of three. Every hero is available here.', W / 2, 52, '#bfe8ff', { align: 'center' });
-      const label = { mode: ['Mode', MODES.find(m => m[0] === V.mode)[1]], fmt: ['Format', FORMATS[V.fmt]], tsize: ['Bracket', TSIZE[V.tsize][0]], entry: ['Your entry', ENTRY[V.entry]], tskip: ['Bot matches', TSKIP[V.tskip]], tlv: ['Bot levels', TLV[V.tlv || 0]], diff: [isBvb() ? 'Bot 1 level' : 'Bot level', DIFF[V.diff]], diff2: ['Bot 2 level', DIFF[V.diff2]], speed: ['Speed', SPEEDS[V.speed][0]], dummy: ['Dummy', DUMMY[V.dummy]], stage: ['Stage', STAGES[V.stage][0]], gain: ['Energy gain', GAIN[V.gain][0]], start: ['Choose heroes', ''] };
+      const label = { mode: ['Mode', MODES.find(m => m[0] === V.mode)[1]], fmt: ['Format', FORMATS[V.fmt]], tsize: ['Bracket', TSIZE[V.tsize][0]], entry: ['Your entry', ENTRY[V.entry]], tskip: ['Bot matches', TSKIP[V.tskip]], tlv: ['Bot levels', TLV[V.tlv || 0]], diff: [isBvb() ? 'Bot 1 level' : 'Bot level', DIFF[V.diff]], diff2: ['Bot 2 level', DIFF[V.diff2]], speed: ['Speed', SPEEDS[speedNow()][0]], dummy: ['Dummy', DUMMY[V.dummy]], stage: ['Stage', STAGES[V.stage][0]], gain: ['Energy gain', GAIN[V.gain][0]], start: ['Choose heroes', ''] };
       const rows = menuRows().map(id => label[id]);
       rows.forEach((r, i) => { const on = V.row === i, y = 70 + i * (rows.length > 7 ? 11 : rows.length > 5 ? 12 : 16);   /* Bot vs Bot's seven rows stay above the help panel */ text(ctx, (on ? '> ' : '  ') + r[0], 130, y, on ? '#f5c542' : '#ffffff'); if (r[1]) text(ctx, '<  ' + r[1] + '  >', 240, y, on ? '#ffffff' : '#8a92b8'); });
       ui.panel(ctx, 28, 154, 432, 88, '#3a3d55', 0.7);
@@ -872,7 +884,7 @@
   // each bot's level in its colour (Easy green, Normal pale blue, Hard orange, Nightmare red). On a phone the "Next" line at
   // the bottom sits under the joystick, so the bracket shows the levels where they can be seen: a square before every bot
   // in the round of 64, and the next match with both levels in the clear middle of the screen
-  const LV_COL = ['#7dffb2', '#c8d0ff', '#ffb347', '#ff5a7a'];
+  const LV_COL = ['#7dffb2', '#c8d0ff', '#ffb347', '#ff5a7a', '#ffe066'];
   const lvCol = id => LV_COL[tourLv(id)] || '#8a92b8';
   // x: its centre, or (atLeft) its left edge. On a phone the touch buttons fill the right side and the bottom
   function nextPanel(ctx, T, cur, x, y, stacked, atLeft) {

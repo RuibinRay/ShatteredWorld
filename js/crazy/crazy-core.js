@@ -214,7 +214,7 @@
   CZ.noJump = () => { I.now.jump = false; I.consume('jump'); I.now.up = false; };
   CZ.quiet = () => { ['attack', 'skill', 'special', 'awaken', 'dash', 'throw', 'charge', 'guard', 'down'].forEach(k => { I.now[k] = false; I.consume(k); }); };   // no new moves (so the bot is free when it must jump or step)
   // whether this bot heeds a warning: Easy about half the time, Normal three in four, Hard and Nightmare always
-  CZ.heeds = (f, h) => { if (!h.heed) h.heed = {}; if (h.heed[f.i] === undefined) { const dl = V.mode === 'bvb' && f.i === 1 ? V.diff2 : V.diff; h.heed[f.i] = Math.random() < [0.45, 0.75, 1, 1][dl | 0]; } return h.heed[f.i]; };
+  CZ.heeds = (f, h) => { if (!h.heed) h.heed = {}; if (h.heed[f.i] === undefined) { const dl = V.mode === 'bvb' && f.i === 1 ? V.diff2 : V.diff; h.heed[f.i] = Math.random() < [0.45, 0.75, 1, 1, 1][dl | 0]; } return h.heed[f.i]; };
   const P = SW.Player.prototype, _pu = P.update;
   P.update = function (g, z) {
     const s = z && z.sw, d = s && s.cz;

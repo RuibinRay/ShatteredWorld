@@ -417,7 +417,7 @@ reading and timing:
   New heroes: `HT.trainNew()` trains every hero the data does not cover yet, so a fighter added later joins in. The
   boss fight against the Convergence on Nightmare gives the boss 1.6x health and 1.35x damage.
 - **Tournaments.** The tournament menu has a Bot levels row: Same (all at the Bots level), Mixed (a random level each),
-  Rising (Easy in the first round up to Nightmare in the final) or Set each (A / D and W / S on the bracket set the two
+  Rising (Easy in the first round up to Legend in the final) or Set each (A / D and W / S on the bracket set the two
   bots' levels for the next match).
 - **Saved tournaments.** A tournament in progress is saved to localStorage (`shattered-worlds-tournament-v1`, apart from
   the profile and the story slot) at the draw and after every finished match: the bracket, every result so far, the bot
@@ -432,6 +432,35 @@ reading and timing:
 - **Watch it.** `tools/hardcore-watch.js` plays Nightmare against Hard live at 1x, with what the bot reads and decides
   drawn over the fight; `HW.recordAll()` plays every hero in turn on random stages and saves what it sees
   (recordings/hardcore-live.json and a per-hero report); `HW.lab()` plays every hero's trained combos on a dummy.
+
+## Legend bots (`js/legend.js`, `js/legend-data.js`)
+
+The fifth level, above Nightmare. A Legend bot has no extra damage, health or speed either, and never presses a key a player
+could not press; it knows more:
+
+- **It attacks first.** It opens a round with an attack (a skill that reaches from where it stands) or, about one time in seven, with
+  a dash, and never with a block.
+- **It dodges.** Every skill of every hero is known by the frames on which it lands and how far it reaches. Legend picks an answer
+  for each one: dash through it (L), dash back, slip behind it (S+L), jump, step out of reach, hit first, use its own counter
+  skill, or block. It dodges almost four times for every block.
+- **It knows the ring** (grab beats counter beats long range beats power beats grab, `js/clash.js`). It sees which skill the other one
+  has started and throws the kind that beats it if one gets there in time.
+- **It punishes.** Caught in recovery or stunned, the other fighter takes the combo that has paid best in real fights for that hero
+  and that much time. It throws, or uses a grab skill, on anyone who sits behind a guard, powers up as soon as it can, and spends its
+  ultimate while the other one is committed to something and cannot guard.
+- **It does not wait forever.** The longer the other fighter only stands, blocks, charges or runs, the sooner it goes in.
+- **It learned from fights.** `js/legend-data.js` is made by training rounds against Nightmare bots, not by hand: when each skill lands,
+  what each answer was worth against each move, which plan pays at each distance, which combo to use. The tools are in
+  `tools/legend/`: `node server.mjs <game folder>` opens seven hidden browsers, `iterate.mjs` trains and rebuilds the tables,
+  `full.mjs` plays every hero against the whole roster, `levels.mjs` against every bot level, `behave.mjs` counts first moves,
+  dodges and blocks, `skills.mjs` counts skills by kind and combos, `script.mjs` plays against human habits (standing still,
+  holding guard, mashing, keeping away).
+
+Tested: every hero at Legend against every other hero at Nightmare, from both sides (8,064 rounds): Legend wins 94% on average, and
+no hero wins less than 78% (Corvin). Nightmare fights a Legend the way it fights another Nightmare bot, a little softer than it fights a
+player (`HC.MIR` in `js/hardcore.js`); Legend itself is never softened. With that softening switched off for a
+test, Legend wins 77% on average and 45 of the 64 heroes win 70% or more; Hollis and Lin are the weakest, with about a third.
+Against the Convergence boss, Legend counts as Nightmare.
 
 ## Combos after the air string (`js/combo-landing.js`)
 
@@ -916,10 +945,13 @@ would even the rest out.
   In the story, awakening and the ultimate arrive with the Act 1 boss memory.
   When an ultimate starts, the fight freezes for a moment and a band of that hero's splash art crosses the screen
   (`assets/bg/ult_<hero>.png`; prompts for these and the Versus arenas are in `tools/higgsfield-ults.json` and `tools/higgsfield-arenas.json`).
-- **Versus mode** (title menu): Player vs Player on one keyboard, or Player vs Bot (Easy / Normal / Hard), best of three, on ten arenas or a random one.
+- **Versus mode** (title menu): Player vs Player on one keyboard, or Player vs Bot (Easy / Normal / Hard / Nightmare / Legend), best of three, on ten arenas or a random one.
   Three arenas exist only in Versus: Crater Rim, Aurelia Spire and Deep Foundry.
-  **Bot vs Bot** is a watch mode: pick both heroes and each bot's level (Easy / Normal / Hard), then watch; Speed
-  (menu or Esc) runs the fight at normal, double or four times speed.
+  **Bot vs Bot** is a watch mode: pick both heroes and each bot's level (Easy / Normal / Hard / Nightmare / Legend), then watch; Speed
+  (menu or Esc) runs the fight at normal, double, four times or half speed.
+  **Speed: Slow** plays any Versus fight at half speed: fighters, stage, effects and round clock together (the Speed row in the
+  Versus menu, or Esc in a fight). With a player in the match the choices are Normal and Slow. Online matches are always Normal,
+  and story duels keep the story's speed. `V.rate()` in `js/versus.js` tells the main loop in `js/game.js` how fast to tick.
   **Format** (Player vs Bot, Player vs Player, Bot vs Bot): 1 vs 1, best of three; or 3 vs 3, a team battle. In 3 vs 3
   each side picks three heroes (Esc takes back the last pick), then the Team Order screen sets who fights first (J on one
   hero, then on another of the same team, swaps them). When a hero falls or loses on time, that side's next hero steps in;

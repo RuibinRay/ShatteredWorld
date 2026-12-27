@@ -331,7 +331,7 @@
     art.init();
     let last = performance.now(), acc = 0;
     const frame = now => {
-      acc += Math.min(100, now - last); last = now;
+      acc += Math.min(100, now - last) * (G.scene === 'vs' && SW.versus.rate ? SW.versus.rate() : 1); last = now;   // Versus at Slow: half as many ticks a second
       let n = 0;
       if (G.manual) acc = 0;   // test harness drives ticks itself
       while (acc >= 1000 / 60 && n++ < 5) { try { tick(); } catch (e) { console.error(e); G.lastError = String(e && e.stack || e); } acc -= 1000 / 60; }

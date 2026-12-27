@@ -50,7 +50,7 @@
     TS.picked = false;
     V.mode = 'tour'; V.tourBots = false; V.row = 0;
     V.tour = { size: s.tour.size, R: s.tour.R.map(r => r.slice()), me: s.tour.me || null, cur: null, last: s.tour.last || null, done: false, champ: null, lv: Object.assign({}, s.tour.lv) };
-    if (changed) Object.keys(V.tour.lv).forEach(id => { V.tour.lv[id] = tlv === 1 ? Math.random() * 4 | 0 : diff; });
+    if (changed) Object.keys(V.tour.lv).forEach(id => { V.tour.lv[id] = tlv === 1 ? Math.random() * 5 | 0 : diff; });
     else if (s.tour.stick) V.tour.stick = s.tour.stick.slice();   // Set each: the levels set on the bracket keep sticking
     TS.T = V.tour; TS.sig = sigOf(V.tour); TS.on = false;
     V.phase = 'bracket'; V.t = 0;
@@ -87,7 +87,7 @@
     // Esc > "Quit to the Versus menu" in a tournament match: versus.js would forfeit it (a loss for you, or the lead
     // bot's win). Instead the match is left unplayed: the bracket goes back to how it was before the match (the save
     // already holds that), and Continue tournament replays the match from its start.
-    const T = V.tour, items = V.tourBots ? ['resume', 'speed', 'moves', 'quit'] : ['resume', 'moves', 'quit'];
+    const T = V.tour, items = V.pauseItems();
     const leaving = V.mode === 'tour' && T && T.cur && V.paused && !V.pPage && items[V.pRow] === 'quit' && I.ok();
     if (leaving) {
       const keep = { R: T.R.map(r => r.slice()), last: T.last }, sfx = SW.audio.sfx;

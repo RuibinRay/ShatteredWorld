@@ -20,7 +20,8 @@
   if (!V) return;
   const HC = SW.hardcore = { on: true, test: false, data: SW.hardcoreData || { routes: {}, threats: {}, params: {} } };
   const lvOf = f => (f.lv !== undefined ? f.lv : V.diff);
-  HC.is = f => !!(f && f.bot && HC.on && lvOf(f) === 3);
+  HC.is = f => !!(f && f.bot && HC.on && lvOf(f) >= 3);   // Nightmare (3) and Legend (4: the same tools, its own brain, js/legend.js)
+  const legend = f => !!(HC.legend && HC.legend.is(f));
   const FREE = { idle: 1, run: 1, jump: 1, fall: 1, guard: 1, charge: 1 };
   const QUIET = { idle: 1, run: 1, jump: 1, fall: 1, guard: 1, charge: 1, dash: 1, hurt: 1, dead: 1, slip: 1 };
   // ultOpen 170: fire the ultimate as pressure when the bar is full and the opponent within 170 px. Against another
@@ -284,7 +285,7 @@
   const _bc = V.breakChance;
   if (_bc) V.breakChance = function (f) {
     const o = V.f && V.f.find(x => x && x !== f);
-    return HC.opt.mirrorShow && f && o && f.bot && o.bot && HC.is(f) && HC.is(o) && !MIR.boss[f.hero] ? MIR.breakT : _bc.apply(this, arguments);
+    return HC.opt.mirrorShow && f && o && f.bot && o.bot && HC.is(f) && HC.is(o) && !MIR.boss[f.hero] && !legend(f) ? MIR.breakT : _bc.apply(this, arguments);   // (a Legend is never softened)
   };
 
   // ================= the brain =================
@@ -345,7 +346,7 @@
     // MIRROR: a read on each attack as it comes: perfect (as below), a plain block (guard raised early, so it blocks but
     // does not stun), or a miss (no guard: the hit lands)
     let mirrorMiss = false;
-    if (mirror && !MIR.boss[f.hero] && canGuard && !th.grab && !th.ub && th.t <= 12 && !open) {
+    if (mirror && !MIR.boss[f.hero] && !legend(f) && canGuard && !th.grab && !th.ub && th.t <= 12 && !open) {
       if (!h.gdec || V.t > h.gdec.until) { const r = Math.random(); h.gdec = { mode: r < MIR.miss ? 'miss' : r < MIR.miss + MIR.plain ? 'plain' : 'perfect', until: V.t + th.t + 8 }; }
       if (h.gdec.mode === 'plain') { k.down = true; say('GUARD'); return; }
       if (h.gdec.mode === 'miss') mirrorMiss = true;
@@ -487,7 +488,7 @@
         return r;
       }
       if (f.hcLast) inp.lastHit = Object.assign({}, f.hcLast);
-      if (!(f.stunT > 0)) { try { think(f, V.f[1 - f.i], k); } catch (e) { console.error(e); } }
+      if (!(f.stunT > 0)) { try { (legend(f) ? HC.legend.think : think)(f, V.f[1 - f.i], k); } catch (e) { console.error(e); } }
       // footwork: an armed mine (Dyna's S + U) goes off when anyone steps within 34 px of it; walking toward one, jump it
       const dir = k.right ? 1 : k.left ? -1 : 0;
       if (dir && this.onGround && (this.state === 'idle' || this.state === 'run' || this.state === 'dash')) {
