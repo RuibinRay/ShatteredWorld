@@ -159,7 +159,8 @@
         ctx.restore();
         if (t >= 30 && beat < 16) stream(ctx, sx, cy, Math.round(p.x - G.cam.x), Math.round(p.y - G.cam.y) - 22, beat / 16, 6);   // every drop comes back to her
       }, vv => { if (e && !e.dead) { vv.x = e.x; vv.y = e.y; } else vv.gone = true; });
-      v._ugS = 1; z.shots.push(v);
+      v._ugS = 1; v.hz = { get x() { return v.x; }, half: 14, at: 120, every: 30 };   // hz: it bleeds every 30 frames, and bots guard only then (js/hardcore.js)
+      z.shots.push(v);
       return r;
     };
   }
