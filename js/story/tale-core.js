@@ -410,6 +410,7 @@
   // ================= chapters: start, finish =================
   function setupMission(n) {
     const c = T.chapters[n];
+    if (!c && n > 15) { D.missions['TL' + n] = { id: 'TL' + n, title: 'The Hollow Crown', xp: 0, creds: 0, next: null, steps: [{ id: 'goal', t: 'The story is finished. Free roam.' }] }; G.state.mission = 'TL' + n; return; }   // after the last chapter
     if (!c) { D.missions['TL' + n] = { id: 'TL' + n, title: 'Chapter ' + n, xp: 0, creds: 0, next: null, steps: [{ id: 'goal', t: 'Chapter ' + n + ' comes in a later build. Free roam.' }] }; G.state.mission = 'TL' + n; return; }
     D.missions['TL' + n] = { id: 'TL' + n, title: 'Chapter ' + n + ': ' + c.title, xp: 0, creds: 0, next: null, steps: [{ id: 'goal', get t() { return T.goal(); } }] };
     G.state.mission = 'TL' + n;
@@ -462,7 +463,7 @@
     try { G.continueGame(); } finally { SW.store.load = keep; }
     if (!on()) return;
     setupMission(G.state.tale.ch);
-    if (!chap()) G.toast('Chapter ' + G.state.tale.ch + ' comes in a later build. Free roam.', '#22d3ee');
+    if (!chap()) G.toast(G.state.tale.ch > 15 ? 'The story is finished. Free roam.' : 'Chapter ' + G.state.tale.ch + ' comes in a later build. Free roam.', '#22d3ee');
     const m = T.meta(); m.last = slot; setMeta(m);
   }
   T.newTale = newTale; T.continueSlot = continueSlot;

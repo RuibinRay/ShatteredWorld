@@ -226,7 +226,7 @@
       for (let i = 0; i < 10; i++) part(v.x + rand(-6, 6), v.y - rand(0, 20), i % 2 ? INK[0] : INK[1], rand(-1.5, 1.5), -rand(1, 3), 20, 2, 0.1);
       hit(v.x - 18, v.y - 44, 36, 46, dmg, { ky: -4, stun: 34, status: { freeze: 30 }, srcX: v.x });
     });
-    g.isGlyph = true; g.isMine = true; g.p = p; z.shots.push(g);   // isMine: it only goes off underfoot, so bots hop over it and do not guard beside it (js/hardcore.js)
+    g.isGlyph = true; g.p = p; z.shots.push(g);
   }
   Object.assign(CASTS, {
     ink_bolt(p, z, dmg, up) {
