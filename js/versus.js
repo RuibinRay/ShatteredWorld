@@ -77,7 +77,7 @@
     vs_spire:   { style: 'plate', a: '#46507a', b: '#384064', top: '#c8ccdc', hi: '#ffe9a8', deep: '#161a30', plat: '#d9b45a', sky: ['#0a1030', '#2a3a78'], mid: 'clouds', midCol: '#ffffff', bg: 'vs_spire',   dim: 0.14, haz: '#6fd3e8', win: ['#d9b45a'] },
     vs_foundry: { style: 'brick', a: '#4a2c24', b: '#3a221c', top: '#a8502a', hi: '#ffb060', deep: '#180c0a', plat: '#6a4a3a', sky: ['#140606', '#3a1208'], mid: 'arches', midCol: '#1a0a08', bg: 'vs_foundry', dim: 0.22, haz: '#ff8a3a', win: ['#ff8a3a'] }
   });
-  ['vs_crater', 'vs_spire', 'vs_foundry'].forEach(n => { const im = new Image(); im.onload = () => { art.bg[n] = im; }; im.src = 'assets/bg/' + n + '.png'; });
+  ['vs_crater', 'vs_spire', 'vs_foundry'].forEach(n => art.load(n));
   STAGES.push(['Crater Rim', 'vs_crater'], ['Aurelia Spire', 'vs_spire'], ['Deep Foundry', 'vs_foundry'], ['Hidden Gorge', 'vs_clans']);   // vs_clans: theme and backdrop in ninja-core.js
   V.STAGES = STAGES;   // other files add stages of their own (stages.js)
   const DIFF = ['Easy', 'Normal', 'Hard', 'Nightmare'];   // Nightmare (level 3): js/hardcore.js plays it

@@ -234,7 +234,7 @@
     if (!TH[base] || !Z[id]) return;
     TH[t] = Object.assign({}, TH[base], { bg: pic, dim }, more || {});
     Z[id].theme = t;
-    const im = new Image(); im.onload = () => { art.bg[pic] = im; }; im.onerror = () => {}; im.src = 'assets/bg/' + pic + '.png';
+    art.load(pic);
   });
 })();
 

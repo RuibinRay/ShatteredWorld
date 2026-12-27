@@ -568,18 +568,27 @@
   };
 
   // ---------- backdrops and portraits ----------
-  // A picture file: `got` is called with it once it has arrived. A download that fails is asked for again after 1, 3, 9, 27, 81,
-  // 243 and 729 seconds, so long because the site's cache can hold on to a "not found" for minutes, and under a new address, so
-  // that the browser does not answer with a refusal it has kept. After that the file counts as missing.
+  // Asks for a file with ask(address, failed). A download that fails is asked for again after 1, 3, 9, 27, 81, 243 and 729
+  // seconds, so long because the site's cache can hold on to a "not found" for minutes, and under a new address, so that the
+  // browser does not answer with a refusal it has kept. After that the file counts as missing. (Opened straight from disk,
+  // a file is there or it is not, so it is asked for once.)
   // The game starts on the page's load event, which waits for every picture on its way: so nothing is asked for again before it.
+  const keepAsking = (src, ask) => {
+    let n = 0;
+    const failed = () => { if (n < 7 && location.protocol !== 'file:') setTimeout(again, 1000 * Math.pow(3, n++)); };
+    const again = () => { if (document.readyState === 'complete') ask(src + '?again=' + n, failed); else window.addEventListener('load', again, { once: true }); };
+    ask(src, failed);
+  };
+  // a picture file: `got` is called with it once it has arrived
   art.picture = function (src, got) {
     const im = new Image();
-    let n = 0;
-    const again = () => { if (document.readyState === 'complete') im.src = src + '?again=' + n; else window.addEventListener('load', again, { once: true }); };
     if (got) im.onload = () => got(im);
-    im.onerror = () => { if (n < 7) setTimeout(again, 1000 * Math.pow(3, n++)); };
-    im.src = src;
+    keepAsking(src, (url, failed) => { im.onerror = failed; im.src = url; });
     return im;
+  };
+  // a list of file names (json): `got` is called with it once it has arrived
+  art.list = function (src, got) {
+    keepAsking(src, (url, failed) => { fetch(url).then(r => (r.ok ? r.json() : Promise.reject())).then(got, failed); });
   };
   // assets/bg/<name>.png, in art.bg as soon as it is there
   art.load = name => art.picture('assets/bg/' + name + '.png', im => { art.bg[name] = im; });

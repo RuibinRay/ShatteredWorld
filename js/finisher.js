@@ -20,7 +20,7 @@
 
   // ================= optional art and recorded voices =================
   const files = new Set();
-  try { fetch('assets/fin/list.json').then(r => (r.ok ? r.json() : [])).then(list => (list || []).forEach(n => { files.add(n); if (/^fin_.+\.png$/.test(n)) { const im = new Image(); im.onload = () => { art.bg[n.slice(0, -4)] = im; }; im.src = 'assets/fin/' + n; } })).catch(() => {}); } catch (e) { /* no fetch: no extra files */ }
+  try { art.list('assets/fin/list.json', list => list.forEach(n => { files.add(n); if (/^fin_.+\.png$/.test(n)) art.picture('assets/fin/' + n, im => { art.bg[n.slice(0, -4)] = im; }); })); } catch (e) { /* no fetch: no extra files */ }
 
   // ================= voices =================
   const VOICES = ['ja', 'en', 'zh', 'off'], COL_OF = { en: 0, ja: 1, es: 2, zh: 3 };

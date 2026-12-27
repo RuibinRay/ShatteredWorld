@@ -214,7 +214,7 @@
   // ---------- the Hidden Gorge: a Versus stage for the clans (listed in versus.js STAGES; backdrop assets/bg/bg_vs_clans.png,
   // prompt in tools/higgsfield-clans-arena.json). Without the picture the theme's own colours are drawn. ----------
   art.themes.vs_clans = { style: 'dirt', a: '#2a4a4e', b: '#203c40', top: '#5a8a7a', hi: '#ffb060', deep: '#0c1a1e', plat: '#6a5038', sky: ['#0a181e', '#1e4048'], mid: 'ruins', midCol: '#0e2228', bg: 'vs_clans', dim: 0.18, haz: '#ffa046', win: ['#ffa046'] };
-  { const im = new Image(); im.onload = () => { art.bg.vs_clans = im; }; im.onerror = () => {}; im.src = 'assets/bg/bg_vs_clans.png'; }
+  art.picture('assets/bg/bg_vs_clans.png', im => { art.bg.vs_clans = im; });
 
   // ---------- translations (each wave file adds its own; see tr below) ----------
   const tr = (lang, map) => { if (SW.i18n && SW.i18n.add) SW.i18n.add(lang, map); };
