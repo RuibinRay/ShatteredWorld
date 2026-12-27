@@ -338,6 +338,23 @@ close, and breaks throws 15 / 35 / 60% of the time on Easy / Normal / Hard (`V.b
 Tested: 30 damage to a thug, 30 through an Enforcer's shield where a jab does 0, back throws, a whiff, TOO HEAVY on a
 boss, NO EFFECT on a Husk; in Versus, grabs, breaks and landed throws against the Easy and the Hard bot.
 
+## Four kinds of skill, and the grabs (`js/clash.js`, `js/grab-show.js`, `js/clash-ui.js`, `js/clash-bots.js`)
+
+Versus only; story duels keep their own numbers. Every skill is a grab, a counter (or dodge), a long-range skill or a power
+skill (short range, high damage). When two skills meet, their kinds decide, whoever uses them:
+- **GRAB beats COUNTER.** A grab takes hold through a guard, a perfect guard, a counter stance and a dodge, and throws in that
+  hero's own way: dragged forwards, lifted and slammed, flung up, aside or behind, spat out in fire. 43 skills are grabs. Jump
+  over it or be somewhere else.
+- **COUNTER beats LONG RANGE.** The shot goes back to whoever fired it.
+- **LONG RANGE beats POWER.** A shot that lands during the wind-up breaks the power skill off.
+- **POWER beats GRAB.** Too heavy to hold: the grabber is thrown off.
+
+Both Itsukis and the Convergence stand above it and neither win nor lose by it. What Rue copies is of the kind it copies.
+The signs under the health bars show each skill's kind, and hero select, the pause menu, the move list and Training show the
+ring. Bots answer a skill with the kind that beats it, grab whoever sits in a guard, and use all five skills at every level.
+Tested: Nightmare against Nightmare, every hero against every other from both sides (4,032 rounds): everybody wins between 40%
+and 61%, with small damage and health factors (`TUNE` in `js/clash.js`; Itsuki has none). `SW.clash.on = false` turns it off.
+
 ## Online rooms (`js/online.js`, `js/vendor/peerjs.min.js`)
 
 Title > **Online**. One player picks HOST A ROOM and gets a 6-digit room number, with a 4-digit passcode if they want
@@ -694,6 +711,23 @@ skies, hue-shifted ramps, creatures through `js/pixel-kit.js`), floors are paint
   wheel lurches (THE WHEEL LURCHES) and spins four times as fast for two seconds.
 - **The Sunken Reef**: a tidal grotto. The tide rises and falls every 25 seconds (THE TIDE COMES IN); under water,
   gravity is halved and fighters sink slowly.
+
+Six more since 2026-12-26, on the same parts, three each in `crazy-storm.js` and `crazy-titans.js`:
+- **The Voltage Wheel**: a rotor with three arms turns in the middle. When they go live (HIGH VOLTAGE), whoever one of them
+  sweeps over takes 8 and a launch; near the hub and out past the arms it is safe.
+- **The Dragon Dance**: two dragons fly through the arena, and their backs can be ridden. When they meet face to face
+  (THE DRAGONS CLASH) their breath bursts in the middle: 11.
+- **Twister Alley**: a tornado hunts along the road (TWISTER ON THE ROAD). It lifts whoever it catches and throws them out at
+  the top (9), and it drops trucks where the marks are (11).
+- **The Hydra's Deep**: three heads, three breaths, 9 each. Fire sweeps the floor (FIRE: CLIMB!), frost grows spikes (FROST:
+  STEP ASIDE!), storm fills the air (STORM: GET DOWN!).
+- **The Clock Tower**: the floor runs on two belts. When the bell tolls (THE BELL TOLLS) they turn round and the pendulum's
+  blade swings through the arena (10). Two weights hang on one chain: stand on one and the other goes up.
+- **The Molten Colossus**: a titan's face pours out lava. When it wakes (THE TITAN WAKES) the lava rises over the floor, 8 and
+  a launch for whoever is in it, and four slabs float up.
+
+Tested: bot matches on all 41 stages with no errors and nobody stuck; over several hundred rounds neither side of the new maps
+does better than on the plain arena.
 
 H on the Stage row turns every twist off (the layouts, drifting wreckage, rising rubble and the wheel keep moving).
 Names, menu lines and warnings are in Spanish and Chinese. Tested (tools/crazy-test.js): on every one of the fifteen a
