@@ -379,20 +379,21 @@
       c.fillStyle = '#05040a'; c.fillRect(x - 1, y - 1, 3, 2); c.fillRect(x - 4, y - 1 - fl * 2, 3, 1); c.fillRect(x + 2, y - 1 - fl * 2, 3, 1); c.fillStyle = '#ff3a4a'; c.fillRect(x + (i % 2 ? 1 : -1), y - 1, 1, 1); }
     c.globalAlpha = 1; }, 4);
   // ---- the Sky: the white feather against the one whose ravens count
-  MV.scene('e12_d_skyduel', function* (S) {
+  const skyDuel = function* (S, last) {
     S.use(skySet()); floor(S); skyProps(S); S.bars = 1; S.music('battle'); const g = S.set.ground, DUSK = '#8a6adf', BLADE = '#bfe4ff';
     S.add('tessa', { x: 54, face: 1 }); S.add('mira', { x: 88, face: 1, pose: 'think' }); S.add('lux', { x: 124, face: 1 }); S.add('vega', { x: 162, face: 1, pose: 'cross' });
     const corvin = S.add('corvin', { x: 212, face: 1, pose: 'guard', z: 1 }), sora = S.add('sora', { x: 240, face: -1, pose: 'dash', z: 1 });
     S.add('aldric', { x: 306, face: -1, pose: 'guard' }); S.add('isolde', { x: 384, face: -1, pose: 'guard' }); S.add('nyra', { x: 424, face: -1, pose: 'guard' });
     const rv = { x: corvin.x, y: g - 58, r: 18, n: 5, a: 0 }; flock(S, rv);
     const gone = function* (x1, f) { fx.spark(corvin.x, g - 26, '#3a2a5a', 12, 2.2); fx.spark(corvin.x, g - 30, '#05040a', 8, 1.6); S.sfx('tele'); corvin.hidden = true; yield 6; corvin.x = x1; corvin.face = f; corvin.hidden = false; fx.spark(corvin.x, g - 26, '#05040a', 8, 1.6); };
+    if (last) { sora.x = 225; sora.face = 1; corvin.x = 269; corvin.face = -1; S.pose(sora, 'guard'); S.pose(corvin, 'guard'); S.flash('#fff', 14); } else {
     S.flash('#fff', 10); S.frame([corvin, sora], { frames: 0, zmax: 2.6, margin: 30 }); S.camTo(S.cam.x, S.cam.y, S.cam.z * 1.04, 120, 'lin');
     // she is on him before the flash is gone: the cut lands on feathers, and he is behind her
     S.pose(sora, 'a1', 0); yield 5; S.pose(sora, 'a1', 1); S.sfx('swing'); fx.slash(corvin.x + 6, g - 26, -1, 2, BLADE, 30); yield* gone(264, -1); S.pose(corvin, 'cross'); yield 10; S.pose(sora, 'a1', 2);
     S.emote(sora, '!', 26); yield 10; sora.face = 1; S.pose(sora, 'guard'); S.frame([sora, corvin], { frames: 8, zmax: 2.8, margin: 22, ease: 'out' }); yield 8;
     // what he is owed for it: one flat blow under her guard
     S.pose(corvin, 'a1', 0); yield 5; S.pose(corvin, 'a1', 1); S.sfx('heavy'); fx.slash(sora.x + 4, g - 24, -1, 2, DUSK, 30); S.hit(sora, { col: DUSK, shake: 5, stop: 6 }); S.pose(sora, 'stagger'); S.tween(sora, { x: 230 }, 12, 'out'); fx.dust(sora.x, g, 3, -1); yield 16; S.pose(corvin, 'guard'); S.pose(sora, 'guard'); yield 8;
-    yield* trade(S, sora, corvin, 5, BLADE, DUSK, 9); yield 10;
+    yield* trade(S, sora, corvin, 5, BLADE, DUSK, 9); yield 10; }
     // the ravens come down round him while she gathers the whole blade
     S.frame([sora, corvin], { frames: 12, zmax: 2.4, margin: 30 }); rv.x = corvin.x; S.tween(rv, { a: 1 }, 20, 'lin'); S.pose(sora, 'charge'); S.aura(sora, BLADE, 34); S.sfx('charge'); S.pose(corvin, 'cross'); yield 34;
     S.pose(sora, 'special', 0); yield 4; S.pose(sora, 'special', 1); S.sfx('swing'); S.speed = 0.5; for (let i = 0; i < 3; i++) fx.slash(corvin.x - 4, g - 14 - i * 10, 1, 1 + i, BLADE, 34);
@@ -400,7 +401,9 @@
     yield* finish(S, corvin, sora, { col: DUSK, art: 'ult_corvin', to: 240, end: 'kneeldown', pose: 'a4', after: 'cross', line: '再数一遍。还是四个。',
       fx: () => { rv.x = sora.x; rv.y = g - 40; rv.r = 14; rv.a = 1; S.tween(rv, { a: 0 }, 50, 'lin'); for (let i = 0; i < 4; i++) S.bolt(sora.x - 30 + i * 20, g - 80, sora.x, g - 22, i % 2 ? DUSK : '#05040a'); } });
     yield 10;
-  });
+  };
+  MV.scene('e12_d_skyduel', function* (S) { yield* skyDuel(S); });
+  MV.scene('e12_d_skyduel_end', function* (S) { yield* skyDuel(S, true); });   // (after the fight you play: only the last blow)
   MV.scene('e12_e_skyfall', function* (S) {
     const set = S.use(skySet()); floor(S); const sprops = skyProps(S); S.bars = 1; S.flash('#fff', 16); S.music('dread'); const g = set.ground;
     const tessa = S.add('tessa', { x: 54, face: 1 }), mira = S.add('mira', { x: 88, face: 1 }), lux = S.add('lux', { x: 124, face: 1 }), vega = S.add('vega', { x: 162, face: 1 });
@@ -542,17 +545,18 @@
     S.cut([opal, brakk], { zmax: 2.4 }); S.pose(brakk, 'charge'); S.aura(brakk, '#c9a36a', 30); S.pose(opal, 'guard'); S.sfx('charge'); yield 30; S.flash('#fff', 8); yield 8;
   });
   // ---- the Surface: the mountain against the one who finds what is inside mountains
-  MV.scene('e12_g_surfduel', function* (S) {
+  const surfDuel = function* (S, last) {
     S.use(surfSet()); floor(S); seam(S); surfProps(S); embers(S); S.bars = 1; S.music('battle'); const g = S.set.ground, ROSE = '#ff99c8', STONE = '#c9a36a';
     S.add('mika', { x: 40, face: 1, z: -3 }); S.add('ryo', { x: 84, face: 1, z: 2 }); S.add('apis', { x: 136, face: 1, pose: 'cross' });
     const opal = S.add('opal', { x: 186, face: 1, pose: 'guard', z: 1 }), brakk = S.add('brakk', { x: 250, face: -1, pose: 'charge', z: 1 });
     S.add('hollis', { x: 296, face: -1, pose: 'guard' }); S.add('pyra', { x: 356, face: -1, pose: 'guard' }); S.add('tor', { x: 438, face: -1, pose: 'kneeldown', z: -1 }); S.add('ume', { x: 462, face: -1, pose: 'kneeldown', z: -2, flat: true, y: g - 3, scale: 0.92 });
+    if (last) { opal.x = 195; brakk.x = 241; S.pose(opal, 'guard'); S.pose(brakk, 'guard'); S.flash('#fff', 14); } else {
     S.flash('#fff', 10); S.frame([opal, brakk], { frames: 0, zmax: 2.5, margin: 30 }); S.camTo(S.cam.x, S.cam.y, S.cam.z * 1.04, 120, 'lin'); yield 8;
     // one fist into the ground: the stone comes up in a wave, and where it reaches her it has turned to crystal
     S.pose(brakk, 'kneeldown'); S.impact(2); S.sfx('explode'); S.shake(8, 24); fx.debris(brakk.x - 14, g, STONE, 12); fx.dust(brakk.x, g, 5, -1);
     for (let k = 0; k < 5; k++) { const x = brakk.x - 20 - k * 8; fx.debris(x, g - 4, k < 3 ? STONE : ROSE, 3); fx.spark(x, g - 3, k < 3 ? STONE : '#ffffff', 3, 1.6); yield 3; }
     crystals(S, { x: opal.x + 18, y: g }, 16); S.sfx('perfect'); fx.ring(opal.x + 18, g - 8, ROSE, 3, 26, 12); S.pose(opal, 'cross'); yield 26; S.pose(brakk, 'rise', 1); yield 10; S.pose(brakk, 'guard'); S.pose(opal, 'guard');
-    yield* trade(S, opal, brakk, 4, ROSE, STONE, 10); yield 8;
+    yield* trade(S, opal, brakk, 4, ROSE, STONE, 10); yield 8; }
     // the heavy arc comes down where she was; his gauntlet comes up out of the dust wearing a sleeve of rose quartz
     S.frame([opal, brakk], { frames: 12, zmax: 2.6, margin: 26 }); S.pose(brakk, 'a4', 0); S.aura(brakk, STONE, 24); S.sfx('charge'); yield 16; S.jumpTo(opal, opal.x - 14, g, 12, 14, 'guard'); S.pose(brakk, 'a4', 1); S.sfx('heavy'); S.shake(7, 16);
     fx.slash(brakk.x - 20, g - 20, -1, 3, STONE, 40); fx.debris(brakk.x - 22, g - 2, STONE, 8); fx.dust(brakk.x - 22, g, 5, -1); yield 12;
@@ -561,7 +565,9 @@
     yield* finish(S, opal, brakk, { col: ROSE, art: 'ult_opal', to: 250, end: 'kneeldown', pose: 'cast', after: 'idle', line: '碰过的，都成水晶。是水晶，就会碎。',
       fx: () => { fx.debris(brakk.x - 10, g - 20, ROSE, 14); fx.debris(brakk.x, g - 30, '#ffc2dd', 10); fx.ring(brakk.x - 8, g - 22, '#ffffff', 4, 50, 16); S.flash('#ff8ccc', 10); } });
     yield 10;
-  });
+  };
+  MV.scene('e12_g_surfduel', function* (S) { yield* surfDuel(S); });
+  MV.scene('e12_g_surfduel_end', function* (S) { yield* surfDuel(S, true); });   // (after the fight you play: only the last blow)
   MV.scene('e12_h_surfdown', function* (S) {
     S.use(surfSet()); floor(S); seam(S); surfProps(S); embers(S); S.bars = 1; S.flash('#fff', 16); S.music('war'); const g = S.set.ground;
     const mika = S.add('mika', { x: 40, face: 1, z: -3 }), ryo = S.add('ryo', { x: 84, face: 1, z: 2 }), apis = S.add('apis', { x: 136, face: 1 }), opal = S.add('opal', { x: 186, face: 1 });
@@ -670,23 +676,26 @@
     S.cut([sen, orin], { zmax: 2.6, margin: 34 }); S.pose(sen, 'charge'); S.sfx('charge'); S.camTo(S.cam.x, S.cam.y, S.cam.z * 1.05, 40, 'lin'); yield 34; S.flash('#fff', 8); yield 8;
   });
   // ---- Deepline: the sword that needs no lamp against the light that came down behind it
-  MV.scene('e12_j_deepduel', function* (S) {
+  const deepDuel = function* (S, last) {
     const set = S.use(deepSet()); set.dim = 0.28; floor(S); const lamps = deepProps(S); [5, 0, 4, 1].forEach(i => { lamps[i].hidden = true; }); S.fog(VIO, 0.12); S.bars = 1; S.music('battle'); const g = set.ground, PETAL = '#ffa0c0', LIGHT = '#9ad8ff';
     S.add('noct', { x: 62, face: 1 }); const sen = S.add('sen', { x: 140, face: 1, pose: 'charge', z: 1 }), orin = S.add('orin', { x: 190, face: -1, pose: 'guard', glow: '#b07cff', z: 1 });
     S.add('ferra', { x: 222, face: -1, pose: 'guard' }); S.add('nami', { x: 290, face: -1, pose: 'guard' }); S.add('rook', { x: 346, face: -1, pose: 'guard' }); S.add('fenn', { x: 400, face: -1, pose: 'guard', z: -1 });
+    if (last) { sen.x = 160; orin.x = 202; S.pose(sen, 'guard'); S.pose(orin, 'guard'); S.flash('#fff', 14); } else {
     S.flash('#fff', 10); S.frame([sen, orin], { frames: 0, zmax: 2.6, margin: 30 }); S.camTo(S.cam.x, S.cam.y, S.cam.z * 1.04, 120, 'lin'); yield 8;
     // he draws: three cuts in the time of one, and each of them lands on light
     S.pose(sen, 'dash'); S.sfx('dash'); S.tween(sen, { x: 166 }, 8, 'out'); yield 8;
     for (let i = 0; i < 3; i++) { S.pose(sen, ['a1', 'a2', 'a3'][i], 1); S.sfx('swing'); fx.slash(orin.x - 6, g - 14 - i * 9, 1, 1 + i, PETAL, 28); fx.spark(orin.x - 8, g - 16 - i * 9, i % 2 ? '#ffffff' : LIGHT, 8, 2.4); S.pose(orin, 'guard'); S.sfx('block'); S.freeze = 2; orin.x += 2; yield 7; }
     fx.spark(orin.x - 8, g - 26, '#ffd0e0', 14, 2); S.pose(sen, 'guard'); yield 14;
-    yield* trade(S, sen, orin, 4, PETAL, LIGHT, 8); yield 8;
+    yield* trade(S, sen, orin, 4, PETAL, LIGHT, 8); yield 8; }
     // the single stroke: he goes through where the light was standing, and the light is over his head
     S.frame([sen, orin], { frames: 12, zmax: 2.5, margin: 30 }); S.pose(sen, 'charge'); S.aura(sen, PETAL, 34); S.sfx('charge'); S.fork(function* () { for (let i = 0; i < 8; i++) { fx.spark(sen.x + (i % 3) * 6 - 6, g - 10 - i * 3, '#ffd0e0', 2, 0.8); yield 4; } }); yield 34;
     S.flash('#eaf6ff', 6); S.sfx('tele'); S.jumpTo(orin, 190, g, 44, 26, 'air'); S.pose(sen, 'special', 1); S.sfx('swing'); S.speed = 0.5; fx.slash(184, g - 22, 1, 3, PETAL, 44); S.tween(sen, { x: 168 }, 10, 'out'); yield 20; S.speed = 1; S.pose(sen, 'special', 2); yield 8; S.pose(sen, 'guard'); yield 6;
     yield* finish(S, orin, sen, { col: LIGHT, art: 'ult_orin', to: 150, end: 'down', pose: 'launcher', after: 'cross', line: '不用灯？那就在黑里躺着。',
       fx: () => { S.bolt(orin.x - 6, g - 90, sen.x, g - 20, LIGHT); S.bolt(orin.x, g - 96, sen.x + 4, g - 26, '#ffffff'); S.flash('#eaf6ff', 8); fx.ring(sen.x, g - 20, '#ffffff', 4, 44, 14); } });
     yield 10;
-  });
+  };
+  MV.scene('e12_j_deepduel', function* (S) { yield* deepDuel(S); });
+  MV.scene('e12_j_deepduel_end', function* (S) { yield* deepDuel(S, true); });   // (after the fight you play: only the last blow)
   MV.scene('e12_k_deepdark', function* (S) {
     const set = S.use(deepSet()); set.dim = 0.32; floor(S); const lamps = deepProps(S); [5, 0, 4, 1].forEach(i => { lamps[i].hidden = true; }); S.fog(VIO, 0.12); S.bars = 1; S.music('dread'); const g = set.ground;
     const noct = S.add('noct', { x: 62, face: 1 }), sen = S.add('sen', { x: 150, face: 1, pose: 'down' });
