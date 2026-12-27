@@ -55,10 +55,10 @@
     for (const id of ids) {
       if (id.slice(-1) === '+') continue;
       const s = art.sheets[id], x = art.sheets[id + '+'];
-      if (!s || (x && x.src === s.img)) continue;
+      if (!s || (x && x.src === art.ver(s))) continue;
       const set = setFor(s);
       if (!set) continue;
-      try { art.bake(id + '+', s.cfg, set); art.sheets[id + '+'].src = s.img; } catch (e) { A2.failed = id; }
+      try { art.bake(id + '+', s.cfg, set); art.sheets[id + '+'].src = art.ver(s); } catch (e) { A2.failed = id; }
       if (performance.now() - t0 > 6) break;
     }
   }

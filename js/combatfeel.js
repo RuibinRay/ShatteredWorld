@@ -15,10 +15,11 @@
   const WHITE = 2, FADE = 5;
 
   // ================= 1. hit flash =================
-  // sprite sheets: normal picture <-> its white copy (looked up when a new picture shows up)
+  // sprite sheets: normal picture <-> its white copy. js/art.js knows its own sheets (art.pair); one made by hand is looked up here
+  // when a new picture shows up
   const N2F = new WeakMap(), F2N = new WeakMap();
   let known = 0;
-  function learn() { const ids = Object.keys(art.sheets); if (ids.length === known) return; known = ids.length; ids.forEach(id => { const s = art.sheets[id]; if (s && s.img && s.flash && !N2F.has(s.img)) { N2F.set(s.img, s.flash); F2N.set(s.flash, s.img); } }); }
+  function learn() { const ids = Object.keys(art.sheets); if (ids.length === known) return; known = ids.length; ids.forEach(id => { const s = art.sheets[id]; if (s && !(s.job && !s.job.own[0]) && s.img && s.flash && !N2F.has(s.img)) { N2F.set(s.img, s.flash); F2N.set(s.flash, s.img); } }); }
   const _pd = P.draw; P.draw = function (ctx, cam, g) {
     if (!CF.on) return _pd.apply(this, arguments);
     const hurt = this.state === 'hurt';
@@ -29,8 +30,8 @@
     const age = SW.frame - (this._cfAt || 0), glow = age < WHITE ? 1 : age < WHITE + FADE ? 0.6 * (1 - (age - WHITE) / FADE) : 0;
     const orig = ctx.drawImage, shake = G.hitstop > 0 && age < 14 ? (SW.frame % 2 ? 1 : -1) : 0;
     ctx.drawImage = function (img) {
-      const n = F2N.get(img) || img, f = N2F.get(n), a = Array.prototype.slice.call(arguments, 1);
-      if (!f) return orig.apply(this, arguments);
+      const a = Array.prototype.slice.call(arguments, 1), q = a.length > 7 ? art.pair(img, a[0], a[1], glow > 0) : null, n = q ? q[0] : F2N.get(img) || img, f = q ? q[1] : N2F.get(n);
+      if (!q && !f) return orig.apply(this, arguments);
       if (glow >= 1) return orig.call(this, f, ...a);
       orig.call(this, n, ...a);
       if (glow > 0) { const ga = this.globalAlpha; this.globalAlpha = ga * glow; orig.call(this, f, ...a); this.globalAlpha = ga; }

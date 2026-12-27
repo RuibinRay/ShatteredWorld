@@ -175,8 +175,8 @@
       art.bake(id, s.cfg, 'hero');
       const ns = art.sheets[id];
       const set = s.cfg.weapon && s.cfg.armed ? 'a2blade' : 'a2fist';
-      if (SETS[set]) { art.bake(id + '+', ns.cfg, set); art.sheets[id + '+'].src = ns.img; }
-      CP.styled[id] = { img: ns.img, old };
+      if (SETS[set]) { art.bake(id + '+', ns.cfg, set); art.sheets[id + '+'].src = art.ver(ns); }
+      CP.styled[id] = { ver: art.ver(ns), old };
       return true;
     } catch (e) { CP.failed.push(hero + ':' + (e && e.message)); return false; }
     finally { Object.keys(keep).forEach(n => { POSES[n] = keep[n]; }); }
@@ -193,7 +193,7 @@
       for (const id of [h.sheet, h.sheetAw, h.sheetArmed]) {
         if (!id || !art.sheets[id]) continue;
         const done = CP.styled[id];
-        if (done && done.img === art.sheets[id].img) continue;
+        if (done && done.ver === art.ver(art.sheets[id])) continue;
         restyle(hero, id);
         if (performance.now() - t0 > 8) return;
       }

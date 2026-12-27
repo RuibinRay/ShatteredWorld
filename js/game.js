@@ -323,7 +323,9 @@
   G.tick = tick; G.render = render;
   G.boot = function () {
     const c = document.getElementById('game');
-    G.canvas = c; G.ctx = c.getContext('2d');
+    // (false: stay on the graphics card. Chrome and Edge take a canvas off it after a hundred reads, as tests and recordings do, and
+    // each letter or sprite drawn from a canvas still on the card would then take a millisecond)
+    G.canvas = c; G.ctx = c.getContext('2d', { willReadFrequently: false });
     const fit = () => { const s = Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; };
     window.addEventListener('resize', fit); fit();
     art.init();

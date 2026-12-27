@@ -473,7 +473,7 @@
   const SIL = {};
   function silhouette(sid, f) {
     const key = sid + '|' + f; if (SIL[key]) return SIL[key];
-    const sh = art.sheets[sid], col = f % sh.cols, row = Math.floor(f / sh.cols), [c, x] = mk(sh.fw, sh.fh); x.drawImage(sh.img, col * sh.fw, row * sh.fh, sh.fw, sh.fh, 0, 0, sh.fw, sh.fh);
+    const sh = art.sheets[sid], col = f % sh.cols, row = Math.floor(f / sh.cols), [c, x] = mk(sh.fw, sh.fh); x.drawImage(art.frame(sh, f), col * sh.fw, row * sh.fh, sh.fw, sh.fh, 0, 0, sh.fw, sh.fh);
     const d = x.getImageData(0, 0, sh.fw, sh.fh).data, top = new Array(sh.fw).fill(-1); let c0 = -1, c1 = -1;
     for (let xx = 0; xx < sh.fw; xx++) for (let yy = 0; yy < sh.fh; yy++) if (d[(yy * sh.fw + xx) * 4 + 3] > 0) { top[xx] = yy; if (c0 < 0) c0 = xx; c1 = xx; break; }
     return (SIL[key] = { top, c0, c1, fw: sh.fw, fh: sh.fh, ox: sh.ox, oy: sh.oy });
@@ -621,8 +621,8 @@
   function headMap(cfg) { const C = cfg.c || {}, sh = (h, f) => { const n = parseInt(h.slice(1), 16), r = Math.min(255, ((n >> 16) & 255) * f) | 0, g = Math.min(255, ((n >> 8) & 255) * f) | 0, b = Math.min(255, (n & 255) * f) | 0; return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }; return { h: C.hair, H: C.hairD, s: C.skin, S: C.skinD, e: C.eye || '#15121c', w: C.white || '#f2f2f6', W: '#a8acb8', m: C.acc || C.hair, M: C.accD || C.acc || C.hairD, g: C.glow || '#6fd3e8', hTop: C.hair ? sh(C.hair, 1.2) : null }; }
   function eyeData(sid) {
     const s = art.sheets[sid]; if (!s || !s.cfg || !s.cfg.c || s.tips || s.noSide || !MV.rigHead) return null;
-    const ent = EYEC[sid]; if (ent && ent.img === s.img) return ent;
-    const cfg = s.cfg, T = (art.HEADS || {})[cfg.head]; if (!T) return (EYEC[sid] = { img: s.img, f: {} });
+    const ent = EYEC[sid], ver = art.ver(s); if (ent && ent.ver === ver) return ent;
+    const cfg = s.cfg, T = (art.HEADS || {})[cfg.head]; if (!T) return (EYEC[sid] = { ver, f: {} });
     const M = headMap(cfg), cells = { e: [], g: [] }; T.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (cells[row[i]]) cells[row[i]].push([i, y, row[i]]); });
     let plan, mode, bgCol = null;   // eye cells [i, y, expectedChar] and how to colour them
     const skin = M.s || '#c89070', dark = M.e;
@@ -633,9 +633,9 @@
     const pupil = mode === 'slit' ? (lum(M.g) > 110 ? '#14101c' : '#f4f0ff') : mode === 'glowup' ? (lum(bgCol || '#000000') > 120 ? '#14101c' : '#ffffff') : plan[0][2] === 'g' ? M.g : (lum(skin) < 90 ? '#06040a' : dark), white = mode === 'light' ? '#f4efe6' : null;
     // frame -> pose (the order art.bake laid them out)
     const P = art.POSES, poseOf = {}; Object.keys(s.anims).forEach(n => { if (n === 'sleep') return; const src = (cfg.weapon && cfg.armed && P['b' + n.slice(1)] && /^a[1-4]$/.test(n)) ? P['b' + n.slice(1)] : P[n]; if (!src) return; s.anims[n].forEach((f, i) => { if (src[i] && poseOf[f] == null) poseOf[f] = src[i]; }); });
-    const g = s.img.getContext('2d'), out = {};
-    let im = null; try { im = g.getImageData(0, 0, s.img.width, s.img.height); } catch (e) { return (EYEC[sid] = { img: s.img, f: {} }); }
-    const W = s.img.width, d = im.data, near = (x, y, col) => { if (!col) return false; x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= s.img.height) return false; const i = (y * W + x) * 4, q = rgb(col); return d[i + 3] > 0 && Math.abs(d[i] - q[0]) < 8 && Math.abs(d[i + 1] - q[1]) < 8 && Math.abs(d[i + 2] - q[2]) < 8; };
+    const out = {};
+    let im = null; try { im = art.pixels(s); } catch (e) { return (EYEC[sid] = { ver, f: {} }); }
+    const W = im.width, d = im.data, near = (x, y, col) => { if (!col) return false; x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= im.height) return false; const i = (y * W + x) * 4, q = rgb(col); return d[i + 3] > 0 && Math.abs(d[i] - q[0]) < 8 && Math.abs(d[i + 1] - q[1]) < 8 && Math.abs(d[i + 2] - q[2]) < 8; };
     for (const fk in poseOf) {
       const f = +fk, cx = (f % s.cols) * s.fw, cy = Math.floor(f / s.cols) * s.fh, h = MV.rigHead(cfg, poseOf[f], s.fw, s.fh), ux = Math.round(11 * h.u) / 11, uy = Math.round(10 * h.u) / 10;   // the head image is drawn at round(11 sc) x round(10 sc)
       // the head must really be there: most of its skin cells match the frame (an arm across the face fails this)
@@ -644,7 +644,7 @@
       const list = []; plan.forEach((c, k) => { const exp = c[2] === 'e' ? M.e : c[2] === 'g' ? M.g : M.s; if (!near(cx + h.x + (c[0] + 0.5) * ux, cy + h.y + (c[1] + 0.5) * uy, exp)) return; const top = k === 0 && plan.length > 1 && plan[1][0] === c[0] && plan[1][1] === c[1] + 1; list.push({ x: h.x + Math.floor(c[0] * ux + 0.5), y: h.y + Math.floor(c[1] * uy + 0.5), w: Math.max(1, Math.floor((c[0] + 1) * ux + 0.5) - Math.floor(c[0] * ux + 0.5)), h: Math.max(1, Math.floor((c[1] + 1) * uy + 0.5) - Math.floor(c[1] * uy + 0.5)), col: top && white ? white : pupil, top: top && !!white }); });
       if (list.length) out[f] = list;
     }
-    return (EYEC[sid] = { img: s.img, f: out, mode });
+    return (EYEC[sid] = { ver, f: out, mode });
   }
   MV.eyeData = eyeData;
   MV.afterActor = function (ctx, sid, sh, f, a, S) {

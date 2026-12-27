@@ -1,7 +1,7 @@
 'use strict';
 // Shattered Worlds — procedural pixel art: character rigs, creatures, tiles, props, backdrops.
-// Every sprite is baked to a canvas at boot. To swap in hand-made art later, replace a sheet in
-// SW.art.sheets (same frame size / anim names) or drop PNGs into assets/bg for backdrops.
+// Sprites are painted onto canvases, each frame when it is first drawn (see "sheets"). To swap in hand-made art later, replace a
+// sheet in SW.art.sheets (same frame size / anim names) or drop PNGs into assets/bg for backdrops.
 (function () {
   const SW = window.SW, art = SW.art = { sheets: {}, props: {}, bg: {}, mids: {} };
   const R = Math.PI / 180;
@@ -109,14 +109,29 @@
     saber: { len: 19, w: 2, col: '#ff8a3a', hi: '#ffe0a0', hilt: '#d9b45a' }
   };
 
-  function makeHead(cfg) {
-    const C = cfg.c, [c, x] = SW.canvas(11, 10);
+  // Scaling n pixels to m: which of them does pixel i show? Its middle can fall right on the line between two. A graphics card then
+  // takes the one after the line, a browser drawing without a card the one before it. after: which it is here (workOn finds out),
+  // so that heads look the way this browser has always drawn them
+  let after = true;
+  const shows = (i, n, m) => { const q = (2 * i + 1) * n / (2 * m), k = Math.floor(q); return k === q && !after ? k - 1 : k; };
+  function makeHead(cfg, rows, sc) {   // the 11x10 picture, or with sc the one to paint a sheet with: readable, and in the size it has there
+    const w = Math.round(11 * (sc || 1)), h = Math.round(10 * (sc || 1)), C = cfg.c, [c, x] = (sc ? readable : SW.canvas)(w, h);
     const map = { h: C.hair, H: C.hairD, s: C.skin, S: C.skinD, e: C.eye || '#15121c', w: C.white || '#f2f2f6', W: '#a8acb8', m: C.acc || C.hair, M: C.accD || C.acc || C.hairD, g: C.glow || '#6fd3e8' };
-    HEADS[cfg.head].forEach((row, y) => { for (let i = 0; i < row.length; i++) { const col = row[i] === 'h' && y < 2 ? shade(C.hair, 1.2) : map[row[i]]; if (col) rect(x, col, i, y, 1, 1); } });
+    for (let y = 0; y < h; y++) {
+      const v = shows(y, 10, h), row = rows[v] || '';
+      for (let i = 0; i < w; i++) { const k = row[shows(i, 11, w)], col = k === 'h' && v < 2 ? shade(C.hair, 1.2) : map[k]; if (col) rect(x, col, i, y, 1, 1); }
+    }
     return c;
   }
 
-  function drawRig(x, cfg, p, fw, fh, head) {
+  // like SW.canvas, but kept in normal memory and not on the graphics card, so that its pixels can be read back at once
+  function readable(w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false;
+    return [c, x];
+  }
+
+  function drawRig(x, cfg, p, fw, fh, head, arms) {
     const sc = cfg.sc || 1, C = cfg.c;
     const TH = 7 * sc, SH = 7 * sc, UA = 6 * sc, FA = 6 * sc, TO = 12 * sc;
     const lw = Math.max(2, Math.round((cfg.limb || 3) * sc)), bw = Math.round((cfg.bulk || 7) * sc);
@@ -164,9 +179,9 @@
     x.drawImage(head, Math.round(hx - 5.5 * sc), Math.round(hy - 5 * sc), Math.round(11 * sc), Math.round(10 * sc));
     const ax = sx + sc, ay = sy + 2 * sc;
     if (cfg.weapon) {
-      const W = WEAPONS[cfg.weapon], a = AF[4] + (p.wp === undefined ? 30 : p.wp) * R, len = W.len * sc;
+      const W = arms.W, a = AF[4] + (p.wp === undefined ? 30 : p.wp) * R, len = W.len * sc;
       const wx = ax + AF[2], wy = ay + AF[3], ex = wx + Math.sin(a) * len, ey = wy + Math.cos(a) * len, ww = Math.max(2, Math.round(W.w * sc));
-      const WD = art.WEAPON_DRAW && art.WEAPON_DRAW[cfg.weapon];   // a weapon with a shape of its own (js/weapon-looks.js)
+      const WD = arms.draw;   // a weapon with a shape of its own (js/weapon-looks.js)
       if (WD) WD(x, wx, wy, a, len, sc, W, { rect, pline, disc });
       else {
         pline(x, W.col, wx, wy, ex, ey, ww);
@@ -179,8 +194,119 @@
     if (cfg.shield) { rect(x, C.shield || '#6fd3e8', sx + 6 * sc, sy - 3 * sc, 3 * sc, 18 * sc); rect(x, '#e8fbff', sx + 6 * sc, sy - 3 * sc, 1, 18 * sc); }
   }
 
-  function outline(c, x, col) {
-    const w = c.width, h = c.height, im = x.getImageData(0, 0, w, h), d = im.data, src = new Uint8Array(w * h);
+  // ---------- sheets ----------
+  // There are far more fighters than anyone meets in one sitting, so a sheet knows its frames from the start and gets its pixels
+  // later: art.draw has each frame painted the first time it is drawn (a fraction of a millisecond), and code that reads s.img or
+  // s.flash (the all-white copy for hit flashes) finds the whole sheet painted. The pixels are the ones a sheet always had.
+  // All painting goes through one shared work canvas: a canvas keeps the memory of the longest list of drawing commands it was
+  // ever given, and painting straight onto the sheets made each of them cost twice its pixels. The work canvas is readable (see
+  // above), and a picture drawn onto it must be as well: with one from the graphics card, reading a painted frame back waits until
+  // the card has drawn everything it was given, 20 ms and more in the middle of a fight.
+  // z, a sheet's paint job: n frames of fw x fh in rows of cols; paint(x, i) draws frame i, the context already moved to its cell;
+  // passes are functions (image data of its cell, i) that then change its pixels; make(), instead of those two, returns the
+  // finished canvas. z.layers: the picture and its white copy as far as they are painted; z.own: what other code put in their place
+  let work = null, busy = false;
+  const OWNER = new WeakMap();   // a sheet's canvas -> its paint job
+  const ROOM = 64 * 1048576, REST = 600, LIVE = new Set();   // painted sheets may take this many bytes; beyond that, those not drawn for so many ticks go (and are painted again when needed)
+  const bytes = L => L.c.width * L.c.height * 4, drop = L => { if (L) { L.z.layers[L.k] = null; LIVE.delete(L); } };
+  function tidy() {
+    let sum = 0; LIVE.forEach(L => { sum += bytes(L); });
+    if (sum > ROOM) [...LIVE].sort((p, q) => p.used - q.used).forEach(L => { if (sum > ROOM && SW.frame - L.used > REST) { drop(L); sum -= bytes(L); } });
+  }
+  function workOn(w, h) {
+    if (busy) return readable(w, h)[1];   // (asked for in the middle of another paint job)
+    if (!work) {
+      work = readable(w, h)[1];
+      // (see shows: row 5 of 11 is right between rows 4 and 5 of 10. On a canvas as large as a sheet, because some browsers use the card for large ones only)
+      const [c, q] = SW.canvas(11, 10), y = SW.canvas(512, 512)[1];
+      rect(q, '#fff', 0, 5, 11, 5); y.drawImage(c, 40, 30, 12, 11); after = y.getImageData(45, 35, 1, 1).data[3] > 127;
+    }
+    const c = work.canvas; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    work.imageSmoothingEnabled = false;
+    return work;
+  }
+  const at = (z, i) => [(i % z.cols) * z.fw, Math.floor(i / z.cols) * z.fh];
+  function pixels(z, i) {   // frame i of a sheet (one without make) as image data, or all of it if i < 0
+    const x = workOn(z.w, z.h), was = busy; busy = true;
+    try {
+      if (i < 0) x.clearRect(0, 0, z.w, z.h);
+      for (let k = Math.max(0, i); k < (i < 0 ? z.n : i + 1); k++) {
+        const [X, Y] = at(z, k); x.clearRect(X, Y, z.fw, z.fh);
+        // each frame is clipped to its own cell, one pixel in (room for the outline): a weapon or limb reaching past the cell
+        // used to paint into the next frame's cell, and that frame then showed a stray piece of weapon floating by the fighter
+        x.save();
+        try { x.translate(X, Y); x.beginPath(); x.rect(1, 1, z.fw - 2, z.fh - 2); x.clip(); z.paint(x, k); } finally { x.restore(); }
+        const im = x.getImageData(X, Y, z.fw, z.fh); z.passes.forEach(px => px(im, k));
+        if (i >= 0) return im;
+        x.putImageData(im, X, Y);
+      }
+      return x.getImageData(0, 0, z.w, z.h);
+    } finally { busy = was; }
+  }
+  function layer(z, k, i) {   // the canvas of a sheet's picture (k 0) or of its white copy (k 1), with frame i painted, or all of it if i < 0
+    let L = z.layers[k];
+    if (!L) {
+      const P = z.layers[0], made = z.make ? (k && P && !P.out ? P.c : z.make()) : null; if (made) { z.w = made.width; z.h = made.height; }
+      L = z.layers[k] = { z, k, c: made && !k ? made : SW.canvas(z.w, z.h)[0], full: !!made, done: new Uint8Array(z.n), out: false, used: SW.frame };
+      if (made && k) { const x = L.c.getContext('2d'); x.drawImage(made, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, z.w, z.h); }
+      OWNER.set(L.c, z); LIVE.add(L); tidy();
+    }
+    L.used = SW.frame;
+    if (L.full || (i >= 0 && L.done[i])) return L.c;
+    const [X, Y] = i < 0 ? [0, 0] : at(z, i), im = pixels(z, i), d = im.data;
+    if (k) for (let p = 0; p < d.length; p += 4) if (d[p + 3]) d[p] = d[p + 1] = d[p + 2] = 255;
+    L.c.getContext('2d').putImageData(im, X, Y);
+    if (i < 0) L.full = true; else L.done[i] = 1;
+    return L.c;
+  }
+  const hand = (z, k) => { const c = layer(z, k, -1), L = z.layers[k]; L.out = true; LIVE.delete(L); return c; };   // the whole canvas for code outside, which may keep it or draw on it
+  // meta: the sheet's sizes, frame names and rig; job: n with paint and passes, or make; face(), if it has one, returns the small head picture
+  function sheet(meta, job) {
+    const { fw, fh, cols } = meta, z = Object.assign({ fw, fh, cols, w: cols * fw, h: Math.ceil(job.n / cols) * fh, passes: [], layers: [null, null], own: [null, null] }, job), s = {};
+    const prop = (key, get, set) => Object.defineProperty(s, key, { get, set, enumerable: key !== 'ver', configurable: true });
+    ['img', 'flash'].forEach((key, k) => prop(key, () => z.own[k] || hand(z, k), v => { z.own[k] = v; drop(z.layers[k]); }));
+    if (z.face) prop('head', () => (z.head === undefined ? (z.head = z.face()) : z.head), v => { z.head = v; });
+    prop('ver', () => z.own[0] || z);   // changes when the picture is replaced: compare this (art.ver) instead of s.img, which would paint the sheet
+    Object.defineProperty(s, 'job', { value: z });
+    return Object.assign(s, meta);
+  }
+  art.sheet = sheet;
+  art.ver = s => (s ? s.ver || s.img : undefined);
+  // the canvas to draw frame f of a sheet from (its white copy if white), that frame painted
+  art.frame = function (s, f, white) {
+    const z = s.job, k = white ? 1 : 0;
+    return z ? z.own[k] || layer(z, k, f >= 0 && f < z.n ? f : 0) : white ? s.flash : s.img;
+  };
+  // the picture (and the white copy, if asked for) of the sheet that canvas img belongs to, painted where (sx, sy) points; null if
+  // img is not from a sheet painted here
+  art.pair = function (img, sx, sy, white) {
+    const z = OWNER.get(img), f = z ? Math.floor(sy / z.fh) * z.cols + Math.floor(sx / z.fw) : -1;
+    return f >= 0 && f < z.n ? [layer(z, 0, f), white ? layer(z, 1, f) : null] : null;
+  };
+  // is the sheet still exactly what its job paints? (not so if other code has had its picture in hand)
+  const pure = z => z && !z.make && !z.own[0] && !(z.layers[0] && z.layers[0].out);
+  // all the pixels of a sheet as image data, for code that only wants to look at them
+  art.pixels = function (s) {
+    if (pure(s.job)) return pixels(s.job, -1);
+    const c = s.img; return c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  };
+  // changes the pixels of a sheet just baked: px(image data of a frame's cell, its number)
+  art.edit = function (s, px) {
+    const z = s.job;
+    if (pure(z) && !z.layers[0] && !z.layers[1]) { z.passes = z.passes.concat(px); return; }
+    const c = s.img, x = c.getContext('2d'), n = z ? z.n : s.cols * Math.floor(c.height / s.fh);
+    for (let i = 0; i < n; i++) { const [X, Y] = at(s, i), im = x.getImageData(X, Y, s.fw, s.fh); px(im, i); x.putImageData(im, X, Y); }
+  };
+  // a new sheet with the frames of s in other colours: px(image data) changes any piece of it, or its head; more holds what else differs
+  art.derive = function (s, px, more) {
+    const z = s.job, rest = {}, copy = cv => { const [c, x] = SW.canvas(cv.width, cv.height); x.drawImage(cv, 0, 0); const im = x.getImageData(0, 0, c.width, c.height); px(im); x.putImageData(im, 0, 0); return c; };
+    Object.keys(s).forEach(k => { if (k !== 'img' && k !== 'flash' && k !== 'head') rest[k] = s[k]; });   // (reading these three would paint them)
+    const face = () => (s.head ? copy(s.head) : null);
+    if (pure(z)) return sheet(Object.assign(rest, more), { n: z.n, paint: z.paint, passes: z.passes.concat(px), face });
+    return Object.assign({ img: copy(s.img), flash: s.flash, head: face() }, rest, more);   // someone may have drawn on this one: copy it as it looks now
+  };
+  function outline(im, col) {
+    const w = im.width, h = im.height, d = im.data, src = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) src[i] = d[i * 4 + 3] > 0 ? 1 : 0;
     const n = parseInt(col.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
     for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
@@ -188,12 +314,6 @@
       if (src[i]) continue;
       if ((xx > 0 && src[i - 1]) || (xx < w - 1 && src[i + 1]) || (y > 0 && src[i - w]) || (y < h - 1 && src[i + w])) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
     }
-    x.putImageData(im, 0, 0);
-  }
-  function whiten(c) {
-    const [f, x] = SW.canvas(c.width, c.height);
-    x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    return f;
   }
   function finish(c) {
     const D = ['skin', 'hair', 'top', 'pants', 'boots', 'acc', 'trail', 'arm', 'hand', 'fore'];
@@ -207,20 +327,16 @@
       const src = (cfg.weapon && cfg.armed && POSES['b' + n.slice(1)] && /^a[1-4]$/.test(n)) ? POSES['b' + n.slice(1)] : POSES[n];
       anims[n] = src.map(p => { frames.push(p); return frames.length - 1; });
     });
-    const cols = 10, rows = Math.ceil(frames.length / cols), [c, x] = SW.canvas(cols * fw, rows * fh), head = makeHead(cfg);
-    // each frame is clipped to its own cell, one pixel in (room for the outline): a weapon or limb reaching past the cell
-    // used to paint into the next frame's cell, and that frame then showed a stray piece of weapon floating by the fighter
-    frames.forEach((p, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); if (art.clipFrames !== false) { x.beginPath(); x.rect(1, 1, fw - 2, fh - 2); x.clip(); } drawRig(x, cfg, p, fw, fh, head); x.restore(); });
-    outline(c, x, cfg.outline || '#0a0a12');
-    art.sheets[id] = { img: c, flash: whiten(c), fw, fh, cols, ox: fw / 2, oy: fh - 2, anims, head, cfg };
+    // colours, heads, weapons and poses are swapped around by other files later on: keep what the painting needs as it is now
+    const look = Object.assign({}, cfg, { c: Object.assign({}, cfg.c) }), rows = HEADS[cfg.head], arms = cfg.weapon ? { W: Object.assign({}, WEAPONS[cfg.weapon]), draw: art.WEAPON_DRAW && art.WEAPON_DRAW[cfg.weapon] } : null;
+    if (!rows || (arms && !WEAPONS[cfg.weapon])) throw new Error('no such head or weapon: ' + id);
+    let head = null;   // the one to paint with (readable)
+    art.sheets[id] = sheet({ fw, fh, cols: 10, ox: fw / 2, oy: fh - 2, anims, cfg }, { n: frames.length, paint: (x, i) => drawRig(x, look, frames[i], fw, fh, head || (head = makeHead(look, rows, look.sc || 1)), arms), passes: [im => outline(im, look.outline || '#0a0a12')], face: () => makeHead(look, rows) });
   }
   function custom(id, fw, fh, oy, anims, olc) {
     const names = Object.keys(anims), frames = [], map = {};
     names.forEach(n => { map[n] = anims[n].map(f => { frames.push(f); return frames.length - 1; }); });
-    const cols = 8, rows = Math.ceil(frames.length / cols), [c, x] = SW.canvas(cols * fw, rows * fh);
-    frames.forEach((f, i) => { x.save(); x.translate((i % cols) * fw, Math.floor(i / cols) * fh); if (art.clipFrames !== false) { x.beginPath(); x.rect(1, 1, fw - 2, fh - 2); x.clip(); } f(x); x.restore(); });
-    outline(c, x, olc || '#0a0a12');
-    art.sheets[id] = { img: c, flash: whiten(c), fw, fh, cols, ox: fw / 2, oy, anims: map };
+    art.sheets[id] = sheet({ fw, fh, cols: 8, ox: fw / 2, oy, anims: map }, { n: frames.length, paint: (x, i) => frames[i](x), passes: [im => outline(im, olc || '#0a0a12')] });
   }
 
   art.draw = function (ctx, id, anim, fi, x, y, flip, o) {
@@ -228,7 +344,7 @@
     if (!s) return;
     const list = s.anims[anim] || s.anims.idle || s.anims[Object.keys(s.anims)[0]];
     const f = list[Math.max(0, Math.min(list.length - 1, fi | 0))];
-    const sx = (f % s.cols) * s.fw, sy = Math.floor(f / s.cols) * s.fh, img = o && o.flash ? s.flash : s.img;
+    const sx = (f % s.cols) * s.fw, sy = Math.floor(f / s.cols) * s.fh, img = art.frame(s, f, o && o.flash);
     x = Math.round(x); y = Math.round(y);
     if (o && o.alpha !== undefined) ctx.globalAlpha = o.alpha;
     if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(img, sx, sy, s.fw, s.fh, -s.ox, y - s.oy, s.fw, s.fh); ctx.restore(); }
@@ -503,6 +619,7 @@
   // ---------- boot ----------
   Object.assign(art, { bake, custom, HEADS, WEAPONS, POSES, SETS });   // so expansion files (heroes4.js) can add sprites of their own
   art.init = function () {
+    workOn(1, 1);   // (asking the browser how it scales waits for the graphics card: better here than when the first fighter shows up)
     Object.keys(CAST).forEach(id => bake(id, CAST[id][1], CAST[id][0]));
     bakeCreatures();
   };

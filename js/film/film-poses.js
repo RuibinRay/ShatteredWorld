@@ -48,35 +48,27 @@
   function sleepify(s) {
     const list = s && s.anims && s.anims.sleep; if (!list || !s.cfg) return;
     const C = s.cfg.c || {}, sc = s.cfg.sc || 1, eye = hexRGB(C.eye || '#15121c'), skin = hexRGB(C.skin || '#d8b090'), lash = skin.map(v => Math.round(v * 0.42));
-    const x = s.img.getContext('2d'), fw = s.fw, fh = s.fh, done = {};
-    for (const f of list) {
-      if (done[f]) continue; done[f] = 1;
-      const cx = (f % s.cols) * fw, cy = Math.floor(f / s.cols) * fh, im = x.getImageData(cx, cy, fw, fh), d = im.data;
+    const fw = s.fw, fh = s.fh;
+    art.edit(s, (im, f) => {
+      if (list.indexOf(f) < 0) return;
+      const d = im.data;
       let bx0 = fw, by0 = fh, bx1 = -1, by1 = -1;
       for (let yy = 0; yy < fh; yy++) for (let xx = 0; xx < fw; xx++) if (d[(yy * fw + xx) * 4 + 3] > 0) { if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; if (yy < by0) by0 = yy; if (yy > by1) by1 = yy; }
-      if (bx1 < 0) continue;
+      if (bx1 < 0) return;
       // closed eyes: eye pixels inside the head (interior ones, so the outline is left alone) become skin with a lash line under
       const op = (xx, yy) => xx >= 0 && yy >= 0 && xx < fw && yy < fh && d[(yy * fw + xx) * 4 + 3] > 0, hy1 = Math.min(fh - 1, by0 + Math.round(11 * sc)), mark = {};
       for (let yy = by0; yy <= hy1; yy++) for (let xx = bx0; xx <= bx1; xx++) { const i = (yy * fw + xx) * 4; if (!d[i + 3] || Math.abs(d[i] - eye[0]) > 3 || Math.abs(d[i + 1] - eye[1]) > 3 || Math.abs(d[i + 2] - eye[2]) > 3) continue; if (op(xx - 1, yy) && op(xx + 1, yy) && op(xx, yy - 1) && op(xx, yy + 1)) mark[yy * fw + xx] = 1; }
       // (a closed lid is a line across the face: the lowest eye pixel and the one behind it, in a dark lash colour; the rest skin)
       for (const k in mark) { const p = +k, xx = p % fw, yy = (p - xx) / fw, low = !mark[p + fw], i = p * 4, c = low ? lash : skin; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; if (low && op(xx - 1, yy) && !mark[p - 1]) { const j = (p - 1) * 4; d[j] = lash[0]; d[j + 1] = lash[1]; d[j + 2] = lash[2]; } }
       // a quarter turn (head toward the back, front up), then laid on the ground line of the cell, centred
-      const nw = by1 - by0 + 1, nh = bx1 - bx0 + 1, out = x.createImageData(nw, nh), o = out.data;
+      const nw = by1 - by0 + 1, nh = bx1 - bx0 + 1, o = new Uint8ClampedArray(nw * nh * 4), X = Math.round(fw / 2 - nw / 2), Y = fh - 1 - nh;
       for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) { const i = (yy * fw + xx) * 4, j = ((bx1 - xx) * nw + (yy - by0)) * 4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = d[i + 3]; }
-      x.clearRect(cx, cy, fw, fh);
-      x.putImageData(out, cx + Math.round(fw / 2 - nw / 2), cy + (fh - 1 - nh));
-    }
-    const fl = s.flash; if (fl && fl.getContext) { const fx2 = fl.getContext('2d'); fx2.clearRect(0, 0, fl.width, fl.height); fx2.globalCompositeOperation = 'source-over'; fx2.drawImage(s.img, 0, 0); fx2.globalCompositeOperation = 'source-in'; fx2.fillStyle = '#fff'; fx2.fillRect(0, 0, fl.width, fl.height); fx2.globalCompositeOperation = 'source-over'; }
+      d.fill(0);
+      for (let yy = Math.max(0, -Y); yy < nh; yy++) for (let xx = 0; xx < nw; xx++) { if (X + xx < 0 || X + xx >= fw) continue; const i = ((Y + yy) * fw + X + xx) * 4, j = (yy * nw + xx) * 4; d[i] = o[j]; d[i + 1] = o[j + 1]; d[i + 2] = o[j + 2]; d[i + 3] = o[j + 3]; }
+    });
   }
   SW.mvSleepify = sleepify;
-  // every baked frame is clipped to its own cell, so a long weapon can never spill into the next frame of the sheet
-  const _bake = art.bake; art.bake = function (id, cfg, setName) {
-    if (setName === 'mv') {
-      const sc = cfg.sc || 1, fw = Math.round(80 * sc / 2) * 2, fh = Math.round(72 * sc / 2) * 2, keep = SW.canvas;
-      SW.canvas = function () { const r = keep.apply(this, arguments), x = r[1], tr = x.translate.bind(x); x.translate = function (dx, dy) { tr(dx, dy); if (Number.isInteger(dx / fw) && Number.isInteger(dy / fh)) { x.beginPath(); x.rect(0, 0, fw, fh); x.clip(); } }; return r; };
-      try { const r = _bake.apply(this, arguments); try { sleepify(art.sheets[id]); } catch (e) { } return r; } finally { SW.canvas = keep; }
-    }
-    const r = _bake.apply(this, arguments); if (setName === 'mv') { try { sleepify(art.sheets[id]); } catch (e) { } } return r; };
+  const _bake = art.bake; art.bake = function (id, cfg, setName) { const r = _bake.apply(this, arguments); if (setName === 'mv') { try { sleepify(art.sheets[id]); } catch (e) { } } return r; };
   art.SETS.mv = Object.keys(POSES);
   const tried = {};
   // the sheet that holds `anim` for this character: its own, its movie side sheet, or null
@@ -84,10 +76,10 @@
     const s = art.sheets[sheet]; if (!s) return null;
     if (!POSES[anim]) return s.anims[anim] ? sheet : null;
     const id = sheet + '~';
-    if (art.sheets[id] && art.sheets[id].src === s.img) return id;
-    if (!s.cfg || tried[sheet] === s.img || /^sg_/.test(sheet) || s.noSide) return null;   // recoloured sheets would bake back in their old colours
-    tried[sheet] = s.img;
-    try { art.bake(id, s.cfg, 'mv'); art.sheets[id].src = s.img; return id; } catch (e) { return null; }
+    if (art.sheets[id] && art.sheets[id].src === art.ver(s)) return id;
+    if (!s.cfg || tried[sheet] === art.ver(s) || /^sg_/.test(sheet) || s.noSide) return null;   // recoloured sheets would bake back in their old colours
+    tried[sheet] = art.ver(s);
+    try { art.bake(id, s.cfg, 'mv'); art.sheets[id].src = art.ver(s); return id; } catch (e) { return null; }
   };
   SW.mvPoses = POSES;
 })();

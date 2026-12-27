@@ -442,11 +442,11 @@
   // Ferra's empty hand: a side sheet baked from her own rig with one extra pose, the wrench lowered and the bare hand held out
   function handSheet(a) {
     const s = art.sheets[a.sheet]; if (!s || !s.cfg || !art.bake || !art.POSES || !art.SETS) return null; const id = a.sheet + '#hand';
-    if (art.sheets[id] && art.sheets[id].src === s.img) return id;
+    if (art.sheets[id] && art.sheets[id].src === art.ver(s)) return id;
     try { art.POSES.e1offer = [{ lean: 22, aF: -6, aFe: 8, aB: 66, aBe: 8, lF: 20, lFk: 22, lB: -16, lBk: 4, wp: -38 }];
       art.POSES.e1claim = [{ lean: 4, aF: -6, aFe: 8, aB: 84, aBe: 4, lF: 12, lFk: 8, lB: -12, lBk: 6, wp: -38 }];
       art.SETS.e1hand = ['idle', 'e1offer', 'e1claim'];
-      art.bake(id, Object.assign({}, s.cfg), 'e1hand'); art.sheets[id].src = s.img; return id; } catch (e) { return null; }
+      art.bake(id, Object.assign({}, s.cfg), 'e1hand'); art.sheets[id].src = art.ver(s); return id; } catch (e) { return null; }
   }
 
   // ================================================================== the Crusher Yard: under the car door, and a hand

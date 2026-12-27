@@ -72,13 +72,13 @@
       const s = art.sheets[id], st = styleOf(id);
       if (!s || !s.cfg || !st || failed.has(id)) continue;
       const side = art.sheets[id + '#'];
-      if (side && side.src === s.img) continue;
-      try { art.bake(id + '#', s.cfg, 'cf_' + st); art.sheets[id + '#'].src = s.img; } catch (e) { failed.add(id); }
+      if (side && side.src === art.ver(s)) continue;
+      try { art.bake(id + '#', s.cfg, 'cf_' + st); art.sheets[id + '#'].src = art.ver(s); } catch (e) { failed.add(id); }
       if (performance.now() - t0 > 6) break;
     }
   }
   setInterval(pump, 60);
-  const ready = id => { const s = art.sheets[id], x = art.sheets[id + '#']; if (x && s && x.src === s.img) return true; want.add(id); return false; };
+  const ready = id => { const s = art.sheets[id], x = art.sheets[id + '#']; if (x && s && x.src === art.ver(s)) return true; want.add(id); return false; };
 
   // ================= remembering how the last move ended =================
   const frameOf = (a, st) => (st < a.hitAt ? 0 : st <= a.hitEnd + 2 ? 1 : 2);
@@ -151,7 +151,7 @@
   setTimeout(() => { Object.keys(OWNER).forEach(id => { if (art.sheets[id]) want.add(id); }); }, 1500);
   // for tests and recordings: bake every side sheet now (returns how many are ready)
   CF.prepare = function () {
-    Object.keys(OWNER).forEach(id => { const s = art.sheets[id], x = art.sheets[id + '#']; if (s && s.cfg && !(x && x.src === s.img)) { try { art.bake(id + '#', s.cfg, 'cf_' + styleOf(id)); art.sheets[id + '#'].src = s.img; } catch (e) { failed.add(id); } } });
+    Object.keys(OWNER).forEach(id => { const s = art.sheets[id], x = art.sheets[id + '#']; if (s && s.cfg && !(x && x.src === art.ver(s))) { try { art.bake(id + '#', s.cfg, 'cf_' + styleOf(id)); art.sheets[id + '#'].src = art.ver(s); } catch (e) { failed.add(id); } } });
     return Object.keys(OWNER).filter(id => art.sheets[id + '#']).length;
   };
 })();

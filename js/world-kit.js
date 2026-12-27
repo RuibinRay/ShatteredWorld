@@ -34,28 +34,25 @@
       if (k === 'hair' && C.hair) put(art.shade(C.hair, 1.2), art.shade(to, 1.2));
     });
     Object.keys(raw || {}).forEach(k => put(k, raw[k]));
-    const paint = cv => {
-      const pair = SW.canvas(cv.width, cv.height), c = pair[0], x = pair[1];
-      x.drawImage(cv, 0, 0);
-      const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+    const paint = im => {
+      const d = im.data;
       for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const to = map[(d[i] << 16) | (d[i + 1] << 8) | d[i + 2]]; if (to !== undefined) { d[i] = to >> 16; d[i + 1] = (to >> 8) & 255; d[i + 2] = to & 255; } }
-      x.putImageData(im, 0, 0);
-      return c;
     };
-    art.sheets[id] = Object.assign({}, s, { img: paint(s.img), head: s.head ? paint(s.head) : null, cfg: s.cfg ? Object.assign({}, s.cfg, { c: nc }) : null });
+    art.sheets[id] = art.derive(s, paint, { cfg: s.cfg ? Object.assign({}, s.cfg, { c: nc }) : null });
   }
   // frames: source frame numbers; paint(ctx, i) may draw over frame i; anims name the new frames
   function scaled(id, src, k, frames, anims, o) {
     const s = art.sheets[src];
     if (!s) return;
-    const fw = s.fw * k, fh = s.fh * k, pair = SW.canvas(frames.length * fw, fh), c = pair[0], x = pair[1];
-    x.imageSmoothingEnabled = false;
-    frames.forEach((f, i) => x.drawImage(s.img, (f % s.cols) * s.fw, Math.floor(f / s.cols) * s.fh, s.fw, s.fh, i * fw, 0, fw, fh));
-    if (o && o.tint) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = o.tint[1]; x.fillStyle = o.tint[0]; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
-    if (o && o.paint) frames.forEach((f, i) => { x.save(); x.translate(i * fw, 0); o.paint(x, i); x.restore(); });
-    const fl = SW.canvas(c.width, c.height);
-    fl[1].drawImage(c, 0, 0); fl[1].globalCompositeOperation = 'source-in'; fl[1].fillStyle = '#fff'; fl[1].fillRect(0, 0, c.width, c.height);
-    art.sheets[id] = { img: c, flash: fl[0], fw, fh, cols: frames.length, ox: fw / 2, oy: s.oy * k, anims };
+    const fw = s.fw * k, fh = s.fh * k, make = () => {
+      const pair = SW.canvas(frames.length * fw, fh), c = pair[0], x = pair[1];
+      x.imageSmoothingEnabled = false;
+      frames.forEach((f, i) => x.drawImage(art.frame(s, f), (f % s.cols) * s.fw, Math.floor(f / s.cols) * s.fh, s.fw, s.fh, i * fw, 0, fw, fh));
+      if (o && o.tint) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = o.tint[1]; x.fillStyle = o.tint[0]; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+      if (o && o.paint) frames.forEach((f, i) => { x.save(); x.translate(i * fw, 0); o.paint(x, i); x.restore(); });
+      return c;
+    };
+    art.sheets[id] = art.sheet({ fw, fh, cols: frames.length, ox: fw / 2, oy: s.oy * k, anims }, { n: frames.length, make });
   }
 
   // ---------- balance ----------

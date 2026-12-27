@@ -48,11 +48,11 @@
     const list = s.anims[anim] || s.anims.idle || s.anims[Object.keys(s.anims)[0]], f = list[Math.max(0, Math.min(list.length - 1, fi | 0))];
     const sx = (f % s.cols) * s.fw, sy = Math.floor(f / s.cols) * s.fh, w = s.fw + 2, h = s.fh + 2, ek = o.edge || C.light;
     const body = keep('b' + sheet + ':' + f + ':' + (flip ? 1 : 0), w, h, (c) => {
-      if (flip) { c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(s.img, sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh); c.restore(); } else c.drawImage(s.img, sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh);
+      if (flip) { c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(art.frame(s, f), sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh); c.restore(); } else c.drawImage(art.frame(s, f), sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh);
       c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.62; c.fillStyle = C.teal; c.fillRect(0, 0, w, h);
     });
     const edgeC = keep('e' + sheet + ':' + f + ':' + (flip ? 1 : 0) + ek, w, h, (c) => {
-      if (flip) { c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(s.img, sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh); c.restore(); } else c.drawImage(s.img, sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh);
+      if (flip) { c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(art.frame(s, f), sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh); c.restore(); } else c.drawImage(art.frame(s, f), sx, sy, s.fw, s.fh, 1, 1, s.fw, s.fh);
       c.globalCompositeOperation = 'source-in'; c.fillStyle = ek; c.fillRect(0, 0, w, h);
     });
     const off = body, edge = edgeC;

@@ -1213,9 +1213,23 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
 
 ## Art
 
-- Characters, enemies, tiles, props and effects are generated procedurally at boot (`js/art.js`): a small pixel "rig" bakes every
-  animation frame to a sprite sheet. To use hand-made art, replace an entry in `SW.art.sheets` with a sheet that has the same
+- Characters, enemies, tiles, props and effects are generated procedurally (`js/art.js`): a small pixel "rig" paints every
+  animation frame onto a sprite sheet. To use hand-made art, replace an entry in `SW.art.sheets` with a sheet that has the same
   frame size and animation names.
+- Sheets are painted on demand. At boot a sheet only learns its sizes and frame names; each frame gets its pixels the first time
+  it is drawn, and so does its white copy for hit flashes. Once the painted sheets fill 64 MB, those not drawn for ten seconds are
+  dropped, and painted again when they are needed. (Painting everything at boot held about 1.2 GB after loading and about 2 GB
+  after six Versus fights; now it is about 170 MB and about 350 MB.)
+- Code that works with sheets: `art.draw` paints what it needs. To copy one frame, draw from `art.frame(sheet, frame)`. To see
+  whether a sheet was replaced, compare `art.ver(sheet)`, not `sheet.img`. To change pixels right after a bake use
+  `art.edit(sheet, px)`; for a recoloured copy, `art.derive(sheet, px)`; to look at all pixels, `art.pixels(sheet)`. Reading
+  `sheet.img` or `sheet.flash` still works, but it paints the whole sheet and keeps it in memory for good.
+- A function that paints a frame (a pose, a weapon shape) should only draw shapes. If it has to draw another canvas, create that
+  one with `willReadFrequently: true`: a canvas on the graphics card makes every painted frame wait for the card, and the game
+  stutters. Never draw a loaded picture there: with the game opened straight from disk, the browser would then refuse to read
+  the shared work canvas back, and no sheet could be painted any more.
+- The game canvas itself says `willReadFrequently: false` (`js/game.js`), so that the browser never moves it off the graphics
+  card when a test or a recording reads it back.
 - Backdrops, title art and the memory illustrations in `assets/bg/` were generated with Higgsfield (Recraft V4.1).
   Full-size originals are in `assets/source/`, the prompts in `tools/higgsfield-backdrops.json`.
   To make more: set `$env:HF_KEY = "<key id>:<key secret>"` and run `tools/higgsfield-generate.ps1`.

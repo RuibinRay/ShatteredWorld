@@ -14,18 +14,14 @@
 
   // ================= baking sprites =================
   // every pixel keeps its shading but takes the void's colours: dark becomes void, light becomes violet
-  function tint(cv, keep) {
-    const pair = SW.canvas(cv.width, cv.height), c = pair[0], x = pair[1];
-    x.drawImage(cv, 0, 0);
-    const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  const tint = keep => im => {
+    const d = im.data;
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
       const l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255, t = Math.pow(l, 0.8);
       for (let k = 0; k < 3; k++) d[i + k] = Math.round((VOID[k] + (LIGHT[k] - VOID[k]) * t) * (1 - keep) + d[i + k] * keep);
     }
-    x.putImageData(im, 0, 0);
-    return c;
-  }
+  };
   function scaled(cv, k) {
     const pair = SW.canvas(Math.round(cv.width * k), Math.round(cv.height * k)), x = pair[1];
     x.imageSmoothingEnabled = false; x.drawImage(cv, 0, 0, pair[0].width, pair[0].height);
@@ -34,10 +30,11 @@
   function bake(id, src, keep, k) {
     const s = art.sheets[src];
     if (!s || art.sheets[id]) return !!art.sheets[id];
-    let img = tint(s.img, keep), flash = s.flash;
-    if (k && k !== 1) { img = scaled(img, k); if (flash) flash = scaled(flash, k); }
-    art.sheets[id] = Object.assign({}, s, { img, flash, head: s.head ? tint(s.head, keep) : null },
-      k && k !== 1 ? { fw: Math.round(s.fw * k), fh: Math.round(s.fh * k), ox: Math.round(s.ox * k), oy: Math.round(s.oy * k) } : null);
+    const t = art.derive(s, tint(keep));
+    if (!k || k === 1) { art.sheets[id] = t; return true; }
+    const meta = {}; Object.keys(t).forEach(q => { if (q !== 'img' && q !== 'flash' && q !== 'head') meta[q] = t[q]; });
+    art.sheets[id] = art.sheet(Object.assign(meta, { fw: Math.round(s.fw * k), fh: Math.round(s.fh * k), ox: Math.round(s.ox * k), oy: Math.round(s.oy * k) }),
+      { n: Object.keys(s.anims).reduce((n, a) => Math.max(n, 1 + Math.max.apply(null, s.anims[a])), 0), make: () => scaled(t.img, k), face: () => t.head });
     return true;
   }
   SG.bake = bake;

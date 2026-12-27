@@ -66,11 +66,11 @@
   const dark = {};
   function shadowOf(sheet, anim, fi, flip) {
     const s = art.sheets[sheet]; if (!s) return null; const list = s.anims[anim] || s.anims.idle, f = list[Math.min(list.length - 1, fi | 0)], key = sheet + f + (flip ? 'f' : '');
-    if (dark[key] && dark[key].src === s.img) return dark[key];
+    if (dark[key] && dark[key].src === art.ver(s)) return dark[key];
     const c = document.createElement('canvas'); c.width = s.fw; c.height = s.fh; const x = c.getContext('2d');
     if (flip) { x.translate(s.fw, 0); x.scale(-1, 1); }
-    x.drawImage(s.img, (f % s.cols) * s.fw, Math.floor(f / s.cols) * s.fh, s.fw, s.fh, 0, 0, s.fw, s.fh);
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#05040a'; x.fillRect(0, 0, s.fw, s.fh); c.src = s.img; return (dark[key] = c);
+    x.drawImage(art.frame(s, f), (f % s.cols) * s.fw, Math.floor(f / s.cols) * s.fh, s.fw, s.fh, 0, 0, s.fw, s.fh);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#05040a'; x.fillRect(0, 0, s.fw, s.fh); c.src = art.ver(s); return (dark[key] = c);
   }
   function lampLight(c, st, cx, cy) {
     const k = st.lamp.k; if (k <= 0) return; const [lx] = lampAt(st), TY = Y.floor - SH;

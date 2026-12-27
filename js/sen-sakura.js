@@ -101,11 +101,14 @@
   const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   function cloth(sid, look) {
     const s = art.sheets[sid], K = look.cloth; if (!s || !K) return;
-    const c = s.img, x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), d = im.data, W2 = c.width;
+    art.edit(s, im => weave(im, s, look));
+  }
+  function weave(im, s, look) {   // (gets the cell of one frame)
+    const K = look.cloth, d = im.data, W2 = im.width;
     const top = hexRgb(look.c.top), topD = hexRgb(art.shade(look.c.top, 0.7)), arm = hexRgb(look.c.arm), fore = hexRgb(look.c.fore);
     const is = (i, q) => d[i] === q[0] && d[i + 1] === q[1] && d[i + 2] === q[2] && d[i + 3] > 0;
     const put = (i, h) => { const q = hexRgb(h); d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; };
-    const cols = s.cols, rows = Math.ceil(c.height / s.fh), K2 = {}; Object.keys(K).forEach(k => { K2[k] = K[k]; });
+    const cols = Math.floor(W2 / s.fw), rows = Math.ceil(im.height / s.fh), K2 = {}; Object.keys(K).forEach(k => { K2[k] = K[k]; });
     for (let fy = 0; fy < rows; fy++) for (let fx = 0; fx < cols; fx++) {
       const ox = fx * s.fw, oy = fy * s.fh, body = [], sleeve = [];
       let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
@@ -128,7 +131,6 @@
         if ([below, right, left].some(j => j >= 0 && j < d.length && is(j, fore))) put(i, K2.cuff);   // the cuff where the wraps begin
       });
     }
-    x.putImageData(im, 0, 0);
   }
   SK.cloth = cloth;
   function rebakeAll() {
