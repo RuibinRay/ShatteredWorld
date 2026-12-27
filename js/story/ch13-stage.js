@@ -9,7 +9,7 @@
   const SW = window.SW, MV = window.MV, C = SW.ch2, X3 = SW.ch3, X4 = SW.ch4, X6 = SW.ch6, T = SW.tale, G = SW.game, art = SW.art, I = SW.input, Y = SW.yard;
   if (!MV || !MV.ep13 || !MV.ep13.pre || !MV.ep13.snap || !C || !C.SETS || !X3 || !X4 || !X6 || !T.KINDS || !SW.film) return;
   const E13 = MV.ep13, W = Y.W, GOLD = '#ffe27a', R = art.rect, PX = 700;   // PX: where a painted door stands on the Ash Road's floor
-  // the thirteen who came down, in the order the film opens their doors (doors 7-13 are added when their fights are built)
+  // the thirteen who came down, in the order the film opens their doors
   const DOORS = {
     hex: { hero: 'ferra', scene: 'e13_b_yard', zone: 'yard', col: '#80ffdb', hcol: '#ff9a4a', hp: 250, moves: ['marks', 'blink', 'melee'],
       sub: ['Copper with copper, bone with bone', '铜归铜，骨头归骨头'], tip: ['Keep moving: her marks close where you stood', '别站着：咒印落在你刚站过的地方'] },
@@ -22,7 +22,21 @@
     mira: { hero: 'fenn', scene: 'e13_f_mirror', zone: 'dunes', col: '#cfd8ff', hcol: '#b07cff', hp: 250, moves: ['shot', 'blink', 'melee'], mirror: 1,
       sub: ['In the mirror you kneel forever', '镜子里，你永远跪着'], tip: ['She sends your darts back. Use your hands', '你的电镖会被照回来。用拳头'] },
     mika: { hero: 'brann', scene: 'e13_g_brann', paint: 'surface_fire', zone: 'dunes', col: '#ffd9a0', hcol: '#c1121f', hp: 270, moves: ['twin', 'dive', 'melee'],
-      sub: ['Two moons', '两个月亮'], tip: ['Two crescents: jump the low one. When she dives, do not be under her', '两道月牙：跳过低的那道。她俯冲时，别站在她底下'] }
+      sub: ['Two moons', '两个月亮'], tip: ['Two crescents: jump the low one. When she dives, do not be under her', '两道月牙：跳过低的那道。她俯冲时，别站在她底下'] },
+    apis: { hero: 'hollis', scene: 'e13_rb_toll', zone: 'dunes', col: '#ffd23a', hcol: '#6a994e', hp: 260, moves: ['shot', 'marks', 'melee'],
+      sub: ['Her children only look for cracks', '她的孩子们，专找缝'], tip: ['Bee stings from range, and the swarm settles where you stand', '蜂针从远处来；蜂群落在你站的地方'] },
+    opal: { hero: 'brakk', scene: 'e13_re_pass', zone: 'dunes', col: '#ff99c8', hcol: '#c8a05a', hp: 270, moves: ['marks', 'shot', 'melee'],
+      sub: ['Everything she touches turns to crystal', '碰过的，都成水晶'], tip: ['Crystal grows where you stand: keep moving', '水晶从你脚下长出来：别停'] },
+    tessa: { hero: 'pyra', scene: 'e13_ri_tessa', zone: 'skyport', col: '#f4d0c0', hcol: '#ff7043', hp: 260, moves: ['hold', 'blink', 'melee'],
+      sub: ['Four minutes seventeen seconds', '四分十七秒'], tip: ['Her bolts hang in stopped time, then all go at once: jump', '她的光弹停在半空，然后一起走：跳'] },
+    corvin: { hero: 'sora', scene: 'e13_rj_corvin', zone: 'skyport', col: '#8a6adf', hcol: '#90e0ef', hp: 260, moves: ['counter', 'shot', 'melee'],
+      sub: ['The crows saw it long ago', '乌鸦早看见了'], tip: ['When he folds his arms he is waiting to counter: do not hit him', '他抱起胳膊，是在等着反击：别打他'] },
+    ryo: { hero: 'isolde', scene: 'e13_rk_ryo', zone: 'skyport', col: '#e8e8f8', hcol: '#bfefff', hp: 260, moves: ['twin', 'melee', 'blink'],
+      sub: ['The bright hand and the dark hand', '光的手，暗的手'], tip: ['You see the bright hand. Watch for the dark one behind you', '光的那只手你看得见。小心身后暗的那只'] },
+    vega: { hero: 'aldric', scene: 'e13_rn_gate', zone: 'noble', col: '#9d6cff', hcol: '#f0e0a0', hp: 280, moves: ['stars', 'marks', 'melee'], kx: 640,
+      sub: ['The weight of stars', '星辰的重量'], tip: ['Stars come down where you stand: do not look up, move', '星星落在你站的地方：别抬头，挪开'] },
+    lux: { hero: 'nyra', scene: 'e13_rp_song', zone: 'noble', col: '#fff0b0', hcol: '#9ad8ff', hp: 280, moves: ['dark', 'shot', 'melee'], glare: '#fff8e0',
+      sub: ['Light always finds a way', '光总能找到路'], tip: ['When the light is too bright to see, watch for the dark mark', '亮得看不见的时候，盯着那一点黑'] }
   };
   const X13 = SW.ch13 = { DOORS, PX };
 
@@ -38,7 +52,7 @@
   const dress = (P, scene) => { ['bounds', 'music', 'tint', 'place', 'cut', 'camSet', 'camTo', 'frame', 'fork', 'fog'].forEach(k => { P[k] = () => null; }); P.open = P.use = () => P.set; E13.pre[scene](P); };
   Object.keys(DOORS).forEach(key => {
     const d = DOORS[key], sn = E13.snap[key] || [], xs = ['kael', d.hero, key].map(id => (sn.find(a => a.id === id) || { x: 300 }).x), off = d.paint ? PX : 0;
-    d.x = { kael: xs[0] + off, hero: xs[1] + off, foe: xs[2] + off }; d.cast = sn.filter(a => !a.hidden && a.id !== 'kael' && a.id !== d.hero && a.id !== key).map(a => Object.assign({}, a, { x: a.x + off }));
+    if (d.kx) xs[0] = d.kx; d.x = { kael: xs[0] + off, hero: xs[1] + off, foe: xs[2] + off }; d.cast = sn.filter(a => !a.hidden && a.id !== 'kael' && a.id !== d.hero && a.id !== key).map(a => Object.assign({}, a, { x: a.x + off }));
     const lo = d.paint ? PX + 24 : Math.min(...xs) - 90, hi = d.paint ? PX + 456 : Math.max(...xs) + 90;
     C.SETS['door_' + key] = { zone: d.zone, ref: d.paint ? 900 : xs[1], lo, hi, build(S, g, st) {
       st.decor = st.zone.decor; st.zone.decor = d.paint ? [] : st.zone.decor;

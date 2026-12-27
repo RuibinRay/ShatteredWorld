@@ -3,7 +3,7 @@
 // js/film/ep13.js; the same story as book/chapters/ch13.md). One door at a time, each freed hero helping free the next.
 // In the film each freed hero beats their own captor; here Kael fights beside them (js/story/boss-door.js), on the
 // film's own set for that door (js/story/ch13-stage.js), and the hero lands the film's finishing move.
-// Built so far: the fights of doors one to six (Hex, Orin, Noct, Slick, Mira, Mika). Doors seven to thirteen play as film.
+// Thirteen doors, thirteen fights: Hex, Orin, Noct, Slick, Mira, Mika; Apis, Opal; Tessa, Corvin, Ryo, Vega, Lux.
 (function () {
   const SW = window.SW, T = SW.tale, C = SW.ch2, Y = SW.yard, F = SW.film;
   if (!T || !T.chapter || !C || !F || !T.KINDS.film || !T.KINDS.door || !SW.ch13) return;
@@ -36,13 +36,27 @@
       door('mika', 'dunes', 'brann'),
       { kind: 'film', scenes: ['e13_g2_mika'], after: strip },                                        // "The bear is awake."
       { kind: 'film', scenes: ['e13_ra_ship'] },                                                      // six came back
-      { kind: 'film', scenes: ['e13_rb_toll'] },                                                      // the Surface: Hollis's toll, Apis
-      { kind: 'film', scenes: ['e13_re_pass'] },                                                      // the north pass: Pyra, Brakk, Opal
-      { kind: 'film', scenes: ['e13_rh_port', 'e13_ri_tessa'] },                                      // the Sky: Sora; Pyra against Tessa
-      { kind: 'film', scenes: ['e13_rj_corvin'] },                                                    // Sora against Corvin
-      { kind: 'film', scenes: ['e13_rk_ryo', 'e13_rl_ryo', 'e13_rm_port'] },                          // Isolde against Ryo
-      { kind: 'film', scenes: ['e13_rn_gate'] },                                                      // Aldric at the gate, Vega
-      { kind: 'film', scenes: ['e13_rp_song', 'e13_rq_lux', 'e13_rr_oath'] },                         // Nyra's song, Lux
+      { kind: 'film', scenes: ['e13_rb_toll'] },                                                      // the Surface: Hollis's toll
+      door('apis', 'dunes', 'hollis'),
+      { kind: 'film', scenes: ['e13_rb2_apis'], after: strip },                                       // "Principal and interest."
+      { kind: 'film', scenes: ['e13_re_pass'] },                                                      // the north pass: Pyra, Brakk
+      door('opal', 'dunes', 'brakk'),
+      { kind: 'film', scenes: ['e13_re2_opal'], after: strip },                                       // "Crystal breaks. Mountains don't."
+      { kind: 'film', scenes: ['e13_rh_port', 'e13_ri_tessa'] },                                      // the Sky: Sora; Tessa stops the clock
+      door('tessa', 'skyport', 'pyra'),
+      { kind: 'film', scenes: ['e13_ri2_tessa'], after: strip },                                      // "Time stopped. The fire kept burning."
+      { kind: 'film', scenes: ['e13_rj_corvin'] },                                                    // the crow-eye
+      door('corvin', 'skyport', 'sora'),
+      { kind: 'film', scenes: ['e13_rj2_corvin'], after: strip },                                     // "The wind is on my side."
+      { kind: 'film', scenes: ['e13_rk_ryo'] },                                                       // one more comes up the lift
+      door('ryo', 'skyport', 'isolde'),
+      { kind: 'film', scenes: ['e13_rl_ryo', 'e13_rm_port'], after: strip },                          // "That one was for the Surface."
+      { kind: 'film', scenes: ['e13_rn_gate'] },                                                      // Aldric at the opera house door
+      door('vega', 'noble', 'aldric'),
+      { kind: 'film', scenes: ['e13_rn2_vega'], after: strip },                                       // an oath does not bend
+      { kind: 'film', scenes: ['e13_rp_song'] },                                                      // Nyra, singing it wrong
+      door('lux', 'noble', 'nyra'),
+      { kind: 'film', scenes: ['e13_rq_lux', 'e13_rr_oath'], after: strip },                          // "Not one note in tune."
       { kind: 'film', scenes: ['e13_rs_muster', 'e13_rt_count'], after() { const t = SW.game.state.tale, pg = (T.pages || []).find(p => p.ch === 13); if (pg) { t.pages = t.pages || {}; t.pages[pg.id] = true; SW.game.toast(W('A page of the book is in the journal (Esc)', '日志里多了一页书（Esc）'), '#f5c542'); } } },   // the Crater's rim; thirteen came back; Interlude G
       { kind: 'end' }
     ]
