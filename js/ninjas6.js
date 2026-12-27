@@ -18,7 +18,7 @@
   function grow(p, z, x) {
     const mine = z.shots.filter(s => s.isCrystal && s.p === p && !s.gone); if (mine.length >= 4) mine[0].gone = true;
     const gy = floorY(z, x, p.y - 20), c = new Vis(x, gy, 600, (ctx, sx, sy, t) => { ctx.globalAlpha = Math.min(1, t / 8, (600 - t) / 30); crystalArt(ctx, sx, sy); ctx.globalAlpha = 1; });
-    c.isCrystal = true; c.p = p; z.shots.push(c); emit('crystal', x, gy - 8, 6, { up: true });
+    c.isCrystal = true; c.calm = true; c.p = p; z.shots.push(c); emit('crystal', x, gy - 8, 6, { up: true });
   }
   const shatter = (p, c, dmg) => { c.gone = true; sfx('block'); emit('crystal', c.x, c.y - 10, 16, { power: 1.6 }); fx.ring(c.x, c.y - 10, '#ff99c8', 4, 30, 10); N.hit(c.x - 26, c.y - 40, 52, 42, dmg, { ky: -4, stun: 26, srcX: c.x, shard: true }); };
   clan('opal', {
@@ -29,8 +29,8 @@
         cast(p, z, dmg, up) { sfx('shoot'); shot(p, z, 'crystal', { dmg, vx: p.face * 8, vy: up ? -4 : 0.4, g: 0.05, life: 40, w: 10, h: 8, paint(ctx, x, y, s) { const d = Math.sign(s.vx) || 1; art.rect(ctx, '#ff99c8', x - 4, y - 2, 8, 4); art.rect(ctx, '#ffffff', x + (d > 0 ? 2 : -4), y - 1, 2, 2); }, onEnd(g, zz) { grow(p, zz, this.x); } }); } },
       su: { id: 'geode_wall', name: 'Geode Wall', dmg: 10, desc: 'Raise a wall of crystal in front of you for two seconds. Shots break on it; whoever is in its way is thrown back.',
         cast(p, z, dmg) { const x = p.x + p.face * 34, gy = floorY(z, x, p.y - 20); sfx('heavy'); hit(x - 18, gy - 50, 36, 52, dmg, { kx: p.face * 5, ky: -3, stun: 30, srcX: p.x });
-          z.shots.push(new Vis(x, gy, 120, (ctx, sx, sy, t) => { const h = Math.round(50 * Math.min(1, t / 5)); ctx.globalAlpha = Math.min(1, (120 - t) / 15); art.rect(ctx, '#a9def9', sx - 6, sy - h, 12, h); art.rect(ctx, '#ff99c8', sx - 3, sy - h, 6, h); art.rect(ctx, '#ffffff', sx - 1, sy - h, 1, h); ctx.globalAlpha = 1; },
-            v => { const of = G.scene === 'vs' && V.f ? V.f.find(f => f.p && f.p !== p) : null; (of ? of.shots : z.shots.filter(s => s.team === 'enemy')).forEach(s => { if (s.dmg !== undefined && s.x !== undefined && !s.isPuppet && !s.isClone && Math.abs(s.x - v.x) < 10 && s.y > v.y - 54 && s.y < v.y) { s.gone = true; emit('crystal', s.x, s.y, 4); } }); if (v.t === 119) grow(p, z, v.x); })); } },
+          const wall = new Vis(x, gy, 120, (ctx, sx, sy, t) => { const h = Math.round(50 * Math.min(1, t / 5)); ctx.globalAlpha = Math.min(1, (120 - t) / 15); art.rect(ctx, '#a9def9', sx - 6, sy - h, 12, h); art.rect(ctx, '#ff99c8', sx - 3, sy - h, 6, h); art.rect(ctx, '#ffffff', sx - 1, sy - h, 1, h); ctx.globalAlpha = 1; },
+            v => { const of = G.scene === 'vs' && V.f ? V.f.find(f => f.p && f.p !== p) : null; (of ? of.shots : z.shots.filter(s => s.team === 'enemy')).forEach(s => { if (s.dmg !== undefined && s.x !== undefined && !s.isPuppet && !s.isClone && Math.abs(s.x - v.x) < 10 && s.y > v.y - 54 && s.y < v.y) { s.gone = true; emit('crystal', s.x, s.y, 4); } }); if (v.t === 119) grow(p, z, v.x); }); wall.calm = true; z.shots.push(wall); } },
       i: { id: 'crystal_bloom', name: 'Crystal Bloom', dmg: 15, desc: 'Three spires of crystal burst up in a row ahead, and each leaves a crystal behind. Smashes cracked walls.',
         cast(p, z, dmg) { sfx('charge'); const lk = (q => (q && (fighterOf(q) ? fighterOf(q).p : q).state === 'hurt' ? q : null))(ahead(p, z, 140));  const d0 = lk ? Math.max(16, Math.abs(lk.x - p.x)) : 42;   // out of a combo the first spire comes up under the target
           [d0, d0 + 34, d0 + 68].forEach((dx, k) => { const x = p.x + p.face * dx; column(z, 'crystal', x, floorY(z, x, p.y - 20), 6 + k * 6, dmg, { w: 18, h: 56, atk: { ky: -6, launch: k === 2, breaker: k === 2 } }); z.shots.push(new Later(14 + k * 6, (g, zz) => grow(p, zz, x))); }); } },
@@ -38,7 +38,7 @@
         cast(p, z, dmg) { const e = nearest(z, p.x, p.y - 16, 220); if (!e) return; sfx('perfect'); hurt(e, Math.round(dmg * 0.3), { ky: 0, kx: 0, stun: 60, heavy: false, status: { freeze: 66 } });
           z.shots.push(new Vis(e.x, e.y, 60, (ctx, x, y, t) => { ctx.globalAlpha = 0.55; art.rect(ctx, '#a9def9', x - 12, y - 40, 24, 42); ctx.globalAlpha = 1; art.rect(ctx, '#ffffff', x - 12, y - 40, 2, 42); art.rect(ctx, '#ff99c8', x + 10, y - 40, 2, 42); }, v => { if (!e.dead) { v.x = e.x; v.y = e.y; } if (v.t === 59 && !e.dead) { sfx('explode'); emit('crystal', v.x, v.y - 20, 24, { power: 2 }); hurt(e, dmg, { ky: -6, down: true, stun: 44 }); } })); } },
       sig: { id: 'shatter_song', name: 'Shatter Song', dmg: 10, desc: 'Sing one high note: every crystal you have grown bursts at once.',
-        cast(p, z, d) { sfx('perfect'); fx.ring(p.x, p.y - 20, '#fcf6bd', 6, 60, 14); const mine = z.shots.filter(s => s.isCrystal && s.p === p && !s.gone); if (!mine.length) { grow(p, z, p.x + p.face * 30); return; } mine.forEach((c, k) => z.shots.push(new Later(1 + k * 4, () => shatter(p, c, d)))); } },
+        cast(p, z, d) { sfx('perfect'); fx.ring(p.x, p.y - 20, '#fcf6bd', 6, 60, 14); const mine = z.shots.filter(s => s.isCrystal && s.p === p && !s.gone); if (!mine.length) { grow(p, z, p.x + p.face * 30); return; } mine.forEach((c, k) => { c.hz = { x: c.x, half: 26, at: c.t + 1 + k * 4 }; z.shots.push(new Later(1 + k * 4, () => shatter(p, c, d))); }); } },   // hz: where and when it bursts (js/hardcore.js reads it)
       ult: { id: 'diamond_dust', name: 'Diamond Dust', dmg: 12, desc: 'the air itself turns to crystal and breaks, again and again, through everyone.',
         fn: ult({ st: 'crystal', every: 7, during(p, z) { if (p.st % 2 === 0) emit('crystal', G.cam.x + rand(0, W), G.cam.y + rand(10, 220), 2); } }) }
     },

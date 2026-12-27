@@ -122,12 +122,13 @@
       const r = _th.apply(this, arguments);
       if (!isH(G) || !atk || atk.curse || !e || e.dead || !G.zone) return r;
       const dir = Math.random() < 0.5 ? 1 : -1, ang = rand(-0.9, 0.9);
-      G.zone.shots.push(new Vis(e.x, e.y, 132, (ctx, sx, sy, t) => {
+      const ghost = new Vis(e.x, e.y, 132, (ctx, sx, sy, t) => {
         if (t < 110 || e.dead) return;
         const k = (t - 110) / 10, cy = sy - (e.h || 34) / 2;
         if (k < 1) wisp(ctx, sx - dir * 40 * (1 - ease(k)), cy - 26 * (1 - ease(k)), 8, dir, t, true, 0.85, dir * 0.6);   // the ghost dives in
         cut(ctx, sx, cy, (t - 118) / 14, ang, 22);   // and the wound opens again
-      }, v => { if (!e.dead) { v.x = e.x; v.y = e.y; } }));
+      }, v => { if (!e.dead) { v.x = e.x; v.y = e.y; } });
+      ghost.calm = true; G.zone.shots.push(ghost);   // calm: a picture, so bots do not guard against it for two seconds (js/hardcore.js)
       return r;
     };
   }

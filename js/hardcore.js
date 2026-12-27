@@ -75,6 +75,10 @@
       // of it, so it is jumped (the unblockable branch of the defence)
       if (sh.grab) { if (!sh.held && sh.p && Math.sign(p.x - sh.p.x) === sh.dir && Math.abs(p.x - sh.p.x) < 110 && Math.abs(p.y - sh.p.y) < 44 && r.t > 1) { r.t = 1; r.ub = true; r.grab = true; r.src = 'shot'; } continue; }
       if (sh.isMine) continue;   // a planted mine only goes off when stepped near: the footwork jumps over it (see P.update)
+      // calm: it stands there for a while and cannot hurt by itself (Opal's crystals and wall, Slick's puddles, Hex's waiting
+      // ghost, Tessa's dial). Taken for a biting summon it read as "hit in 1 frame" for as long as it lasted, so a bot beside
+      // one only guarded, and jumped away from every throw as if it landed that very frame. About to go off, it carries hz (above)
+      if (sh.calm) continue;
       const rel = p.x - sh.x, vx = sh.vx || 0;
       // a summon that chases and keeps biting (a wolf): dangerous whenever it is close, whichever way it faces right now
       if ((sh.life || 0) > 100 && Math.abs(rel) < 46 && Math.abs(sh.y - p.y) < 40) { const tt = sh.cd > 0 ? sh.cd : 1; if (tt < r.t) { r.t = tt; r.src = 'thing'; } continue; }

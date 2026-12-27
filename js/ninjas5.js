@@ -106,7 +106,7 @@
       // enemies wading through it are slowed (no stagger: a stun every half second locked them down, and the bot won 80%)
       // Not while they are reeling from a hit: slowing the knock-back left them inside Slick's reach, so his 4th J whiffed
       (s, g, zz) => { zz.ents.forEach(e => { if (N.isFoe(e) && Math.abs(e.x - s.x) < w && Math.abs(e.y - s.y) < 10 && e.vx !== undefined) { const f = N.fighterOf(e), q = f ? f.p : e; if (q.state !== 'hurt') e.vx *= 0.55; } }); });
-    v.isSlime = true; v.p = p; z.shots.push(v);
+    v.isSlime = true; v.calm = true; v.p = p; z.shots.push(v);   // calm: it only slows, so bots do not guard against it (js/hardcore.js)
   }
   const inSlime = (p, z) => z && z.shots.some(s => s.isSlime && s.p === p && !s.gone && Math.abs(s.x - p.x) < 28 && Math.abs(s.y - p.y) < 8);
   clan('slick', {

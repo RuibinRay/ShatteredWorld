@@ -247,18 +247,22 @@
   // These nudges bring everyone back into the band: [damage, health, skill damage], on top of js/versus-balance.js,
   // js/apex/apex-core.js and js/weak-skills.js. Versus only: story duels keep their own numbers. Itsuki is never in it.
   // With them, the same 4,032 rounds: everybody between 40% (Taro) and 61% (Nami, Apis), Itsuki 60%, nobody outside 30-70%.
+  // 2026-12-27: Opal, Slick, Hex and Tessa were set again. Nightmare bots used to take her crystals, his puddles, his ghosts
+  // and her dials for attacks and stand there guarding (calm, js/hardcore.js), and their old numbers made up for it. With
+  // that gone: Opal 53% (504 rounds; 35% on the old numbers), Slick 50% (28%), Hex 53% (61%), Tessa 50% (38%). All 4,032
+  // rounds again: everybody between 38% (Fenn) and 64% (Ume), Itsuki 56%.
   /*TUNE*/
   const TUNE = CL.TUNE = {
     ashka: [0.957, 0.971, 1], bando: [0.95, 0.967, 1], brann: [0.919, 0.945, 1], convergence: [0.829, 0.883, 1],
     dyna: [1, 1.039, 1.121], elixa: [1, 1.025, 1.076], fenn: [0.958, 0.972, 1], fumi: [1, 1.055, 1.173],
-    garo: [1, 1.06, 1.192], hart: [1, 1.07, 1.225], isa: [1, 1.035, 1.109], ivo: [1, 1.033, 1.103], jax: [1, 1.052, 1.164],
-    kestra: [1, 1.041, 1.127], kova: [0.833, 0.885, 1], lin: [1, 1.025, 1.076], mako: [0.868, 0.91, 1],
-    maren: [1, 1.021, 1.064], mika: [1, 1.038, 1.117], mira: [1, 1.043, 1.135], nami: [0.809, 0.869, 1],
-    nyra: [1, 1.025, 1.076], oda: [0.946, 0.964, 1], orin: [1, 1.036, 1.111], pell: [0.889, 0.924, 1],
-    sable: [1, 1.084, 1.273], sen: [1, 1.024, 1.074], slick: [0.682, 0.813, 1], sora: [1, 1.025, 1.078],
-    tarn: [1, 1.023, 1.07], taro: [1, 1.056, 1.177], tessa: [1, 1.029, 1.091], thorne: [1, 1.067, 1.215],
-    tor: [1, 1.036, 1.113], ume: [0.85, 0.898, 1], vega: [1, 1.05, 1.158], vesna: [1, 1.03, 1.093],
-    vesper: [0.878, 0.917, 1], vex: [0.845, 0.894, 1]
+    garo: [1, 1.06, 1.192], hart: [1, 1.07, 1.225], hex: [0.86, 0.9, 1], isa: [1, 1.035, 1.109], ivo: [1, 1.033, 1.103],
+    jax: [1, 1.052, 1.164], kestra: [1, 1.041, 1.127], kova: [0.833, 0.885, 1], lin: [1, 1.025, 1.076],
+    mako: [0.868, 0.91, 1], maren: [1, 1.021, 1.064], mika: [1, 1.038, 1.117], mira: [1, 1.043, 1.135],
+    nami: [0.809, 0.869, 1], nyra: [1, 1.025, 1.076], oda: [0.946, 0.964, 1], opal: [1.16, 1.17, 1.18],
+    orin: [1, 1.036, 1.111], pell: [0.889, 0.924, 1], sable: [1, 1.084, 1.273], sen: [1, 1.024, 1.074],
+    slick: [1, 1.06, 1.08], sora: [1, 1.025, 1.078], tarn: [1, 1.023, 1.07], taro: [1, 1.056, 1.177],
+    tessa: [1.14, 1.14, 1.18], thorne: [1, 1.067, 1.215], tor: [1, 1.036, 1.113], ume: [0.85, 0.898, 1],
+    vega: [1, 1.05, 1.158], vesna: [1, 1.03, 1.093], vesper: [0.878, 0.917, 1], vex: [0.845, 0.894, 1]
   };
   /*END*/
   const inVs = () => CL.on && G.scene === 'vs' && V.mode !== 'duel';

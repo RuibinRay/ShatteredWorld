@@ -111,7 +111,8 @@
   // ================= U: Stopwatch: the dart is a clock hand; the stopped wear a dial =================
   const darts = [];
   function stoppedDial(z, e) {
-    z.shots.push(new Vis(e.x, e.y, 150, (ctx, sx, sy, t) => { if (e.dead) return; const k = Math.min(1, t / 4, (150 - t) / 10); clock(ctx, sx, sy - (e.h || 34) - 12, 8, 3.1, 0, k); }, v => { if (!e.dead) { v.x = e.x; v.y = e.y; } }));
+    const dial = new Vis(e.x, e.y, 150, (ctx, sx, sy, t) => { if (e.dead) return; const k = Math.min(1, t / 4, (150 - t) / 10); clock(ctx, sx, sy - (e.h || 34) - 12, 8, 3.1, 0, k); }, v => { if (!e.dead) { v.x = e.x; v.y = e.y; } });
+    dial.calm = true; z.shots.push(dial);   // calm: a picture, so bots do not guard against it (js/hardcore.js)
   }
 
   // ================= S+U: Rewind: dials along the way she came, hands running backward =================
