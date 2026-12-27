@@ -240,18 +240,6 @@
   });
 
   // ================================================================== Vharra: the storm, the kite, the seam
-  // the old man, as a silhouette: (x, y) his feet; s scale; run phase; arm 0..1 (raised); bend 0..1
-  function oldMan(c, x, y, s, o) {
-    const q = (dx, dy, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x + dx * s), Math.round(y - dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); };
-    const D = '#1a1420', RIM = '#c8b8ff', ph = o.run || 0, b = Math.round((o.bend == null ? 1 : o.bend) * 2), f = o.face || 1;
-    const L = Math.round(Math.sin(ph) * 3);
-    q(-2 + L * f, 9, 2, 9, D); q(1 - L * f, 9, 2, 9, D);
-    q(-3 + b * f, 22, 7, 13, D); q(-3 + b * f, 22, 7, 1, '#2a2030'); q(-3 + b * f, 14, 7, 1, '#3a2a1a');
-    q(-2 + b * 2 * f, 27, 5, 5, D); q(-3 + b * 2 * f, 28, 7, 2, '#3a2a1e'); q(-1 + b * 2 * f + (f > 0 ? 2 : -1), 23, 2, 2, '#9a9288');
-    if (o.arm > 0) { const n = Math.round(10 * o.arm); for (let i = 0; i < n; i++) q(2 * f + b * f + Math.round(i * 0.3 * f), 21 + i, 2, 1, D); q(2 * f + b * f + Math.round(n * 0.3 * f), 21 + n, 2, 2, '#4a3a2e'); }
-    else q(3 * f + b * f, 20, 2, 7, D);
-    q(-3 + b * f, 22, 1, 13, RIM); q(-2 + b * 2 * f, 27, 1, 5, RIM);
-  }
   MV.scene('e1_c_storm', function* (S) {
     // the painting of the steppe, rebuilt so that the plain lies below the ridge (the horizon at his feet) and the
     // painted runner is gone (patched over with grass and horizon from elsewhere in the same picture)
@@ -285,14 +273,10 @@
       if (seam.a > 0) { const X = Math.round(432 - cx), Y = Math.round(48 - cy), h = Math.round(seam.h); c.globalAlpha = seam.a; art.glow(c, X, Y, 20 + h * 0.5, '#b8a8d8', 0.35);
         for (let dy = -h; dy <= h; dy++) { const jx = Math.round(Math.sin(dy * 0.5) * 2 + Math.sin(dy * 1.7) * 1), w = Math.max(1, Math.round((1 - Math.abs(dy) / (h + 1)) * 4)); R(c, '#8a78b8', X + jx - w - 1, Y + dy, w * 2 + 3, 1); R(c, '#efe6ff', X + jx - (w >> 1), Y + dy, Math.max(1, w), 1); if (Math.abs(dy) % 5 === 0) R(c, '#5a4a88', X + jx - w - 2, Y + dy, 1, 1); }
         c.globalAlpha = 1; } }, 1);
-    // the old man: first far off at a tent door, later on the slope below the crag
-    const gpa = { near: 0, nx: 96, run: 0, arm: 0, bend: 1 };
-    S.addDraw((c, cx, cy) => { if (gpa.near) { const x = gpa.nx, y = Math.min(270, top(x)); oldMan(c, Math.round(x - cx), Math.round(y - cy), 1, { run: gpa.run, arm: gpa.arm, bend: gpa.bend, face: 1 }); } }, -1);
-    // the camp in the hollow, far below (the painting itself, close), and the old man at his tent door: st.bend, st.a
-    const far = { a: 0, bend: 1, t: 0 };
-    S.overs.push(c => { if (far.a <= 0 || !src.complete) return; far.t++; const z = 1 + far.t * 0.0006; c.globalAlpha = Math.min(1, far.a); c.imageSmoothingEnabled = true;
-      c.drawImage(src, 700 + far.t * 0.04, 392, 300 / z, 170 / z, 0, 0, OW, OH); c.imageSmoothingEnabled = false; c.fillStyle = 'rgba(10,6,32,0.3)'; c.fillRect(0, 0, OW, OH);
-      oldMan(c, 760, 640, 3.4, { bend: far.bend, face: -1 }); c.globalAlpha = 1; });
+    // his grandfather (film-gramps.js): on the slope below the crag, and in the camp in the hollow, close (camp), then and now (memo)
+    const gpa = MV.gramps(S, 96, { y: top(96), hidden: true, z: 0 });
+    const camp = { a: 0, t: 0, pose: 'gp_shout', src }, memo = { a: 0, t: 0, pose: 'gp_tell', src, mem: true, sheet: kael.sheet };
+    S.overs.push(MV.stormCamp(camp), MV.stormCamp(memo));
     // the plain, the storm, the tents
     yield* plateSrc(S, '/assets/source/mem_kael.png', 300, { z0: 1.0, z1: 1.1, px: 0.6, py: 0.5, dark: '#0a0620', darkA: 0.2 });
     S.camSet(330, 180, 1.25); S.camTo(352, 186, 1.5, 520, 'lin'); S.place('瓦拉', '风暴草原 · 风暴氏族', 200); S.lightning(150, '#efe6ff'); yield 60;
@@ -300,23 +284,26 @@
     yield* sy(S, 'kael', '最高的就是我！劈最高的那个！', { pose: 'shout', shot: false, keep: true });
     S.pose(kael, 'reach'); S.lightning(250, '#efe6ff');
     // cut away: the old man far below at his tent door, shouting up at the ridge
-    S.tween(far, { a: 1 }, 10, 'lin'); yield 10;
+    S.tween(camp, { a: 1 }, 10, 'lin'); yield 10; S.fork(function* () { yield 150; camp.pose = 'gp_fist'; });
     yield* sy(S, 'gpa', '凯尔！给我滚下那道山脊，你这块嚼不烂的筋头！', GP);
-    S.tween(far, { a: 0 }, 10, 'lin'); yield 10;
+    S.tween(camp, { a: 0 }, 10, 'lin'); yield 10;
     S.shot(kael, 2.4, 0, -10); kael.face = -1; S.pose(kael, 'shout');
     yield* sy(S, 'kael', '听不见！', { shot: false, pose: 'shout', keep: true, cps: 15, hold: -10 });
-    yield* sy(S, 'gpa', '你听得见！', Object.assign({ hold: -10 }, GP));
+    camp.pose = 'gp_fist'; S.tween(camp, { a: 1 }, 6, 'lin');
+    yield* sy(S, 'gpa', '你听得见！', Object.assign({ hold: -10 }, GP)); S.tween(camp, { a: 0 }, 6, 'lin');
     S.camTo(S.cam.x + 6, S.cam.y, S.cam.z * 1.08, 200, 'io');
     yield* sy(S, 'kael', '我干得太漂亮了，听不见！', { shot: false, pose: 'shout', keep: true });
     kael.face = 1; S.pose(kael, 'reach');
     // what the old man said, the second time it threw him on his back
     S.shot(kael, 'close', 40, 6); S.tint('#6a4a20', 0.22, 30); S.fork(function* () { yield 42; S.camTo(S.cam.x, S.cam.y - 2, S.cam.z * 1.12, 600, 'lin'); });
-    // he lowers the reaching arm and looks at his own hand while the old voice says it
+    // the memory: flat on the grass, smoking, and the old man on one knee, closing the boy's hand with his own;
+    // on the ridge he lowers the reaching arm meanwhile, and we come back to his fist
+    S.tween(memo, { a: 1 }, 24, 'lin');
     S.fork(function* () { yield 90; S.pose(kael, 'idle'); yield 40; S.pose(kael, 'fist'); });
     yield* sy(S, 'gpa', '雷住在手里，不在天上。你老往上够——它早就在你身上了。', Object.assign({ cps: 11 }, GP));
     S.pose(kael, 'stagger'); kael.face = -1; S.fork(function* () { for (let i = 0; i < 6; i++) { kael.x += i % 2 ? 1 : -1; yield 4; } });
     yield* sy(S, 'kael', '那为什么会疼？', { shot: false, name: '凯尔 · 当年', cps: 11 });
-    kael.face = 1; S.pose(kael, 'fist'); S.fork(function* () { yield 30; const [hx, hy] = hand(kael); fx.spark(hx, hy, GOLD, 4, 0.8); S.sfx('zap'); });
+    S.tween(memo, { a: 0 }, 24, 'lin'); kael.face = 1; S.pose(kael, 'fist'); S.fork(function* () { yield 30; const [hx, hy] = hand(kael); fx.spark(hx, hy, GOLD, 4, 0.8); S.sfx('zap'); });
     yield* sy(S, 'gpa', '因为你攥错了。', Object.assign({ cps: 11, hold: 10 }, GP));
     S.tint('#000000', 0, 30);
     // the fourth storm: the wind-up, a step into it, the arm back, and one small spark before it comes
@@ -334,7 +321,7 @@
     yield* sy(S, 'kael', '爷爷！你看！我抓住了！', { shot: false, pose: 'hoverarm', keep: true, cps: 15 });
     yield* sy(S, 'kael', '这回，我攥对了！', { shot: false, pose: 'hoverarm', keep: true, cps: 15 });
     // the old man has stopped shouting; he is looking above the boy
-    S.tween(far, { a: 1 }, 12, 'lin'); yield 50; S.tween(far, { bend: 0 }, 30, 'io'); yield 70; S.tween(far, { a: 0 }, 12, 'lin');
+    camp.caught = true; camp.pose = 'gp_idle'; S.tween(camp, { a: 1 }, 12, 'lin'); yield 55; camp.pose = 'gp_look'; yield 80; S.tween(camp, { a: 0 }, 12, 'lin');
     S.music('dread'); S.shot(kael, 2.4, 0, 0); S.pose(kael, 'lookup'); kael.face = 1; yield 40;
     // the seam
     S.camTo(400, 80, 2.0, 80, 'io'); S.tween(seam, { a: 1, h: 34 }, 140, 'io'); S.sfx('awaken'); S.sfx('charge'); S.shake(2, 60); yield 110;
@@ -344,17 +331,19 @@
     yield* sy(S, 'kael', '不。不不不。谢了，不用。', { shot: false, pose: 'brace', keep: true, cps: 15 });
     kite.line = 0; S.sfx('swing'); fx.spark(kael.x - 8, g - 20, '#d8d0c0', 4, 1);
     S.fork(function* () { for (let i = 0; i < 9999; i++) { if (kael.x < 444) kael.x += 0.22; if (i % 8 === 0) fx.dust(kael.x, g, 2, 1); yield 1; } });
-    // the old man runs up the slope
-    gpa.near = 1; gpa.bend = 0.6; S.music('tension');
-    S.camSet(140, 200, 2.0); S.fork(function* () { for (let i = 0; i < 400; i++) { gpa.nx += 0.55; gpa.run += 0.32; yield 1; } });
-    S.camTo(220, 196, 1.7, 180, 'lin');
+    // the old man runs up the slope: seventy years old, bad hip, running; it gives way once, and he keeps going
+    const run = n => S.fork(function* () { for (let i = 0; i < n; i++) { gpa.x += 0.62; gpa.y = Math.min(290, top(gpa.x)); gpa.pose = 'gp_run'; gpa.pf = Math.floor(i / 5) % 8; if (i % 20 === 0) fx.dust(gpa.x - 4, gpa.y, 2, 1); yield 1; } gpa.pf = -1; S.pose(gpa, 'gp_shout'); });
+    gpa.hidden = false; S.music('tension');
+    S.camSet(130, 196, 2.3); S.fork(function* () { run(96); yield 97; S.pose(gpa, 'gp_stumble'); fx.dust(gpa.x + 6, gpa.y, 5, 1.4); S.shake(1, 8); yield 22; run(150); });
+    S.camTo(226, 192, 2.0, 230, 'lin');
     yield* sy(S, 'gpa', '攥在手里！不管发生什么！', Object.assign({ cps: 15, hold: -10 }, GP));
     yield* sy(S, 'gpa', '别松手！', Object.assign({ cps: 15 }, GP));
     // his heels go over the edge, and he does not let go
     S.frame([kael, at(460, 120)], { frames: 0, zmax: 1.8, margin: 10 }); kael.tremble = 1;
     S.fork(function* () { yield 30; kael.glow = GOLD; S.pose(kael, 'fall'); S.tween(kael, { y: 96, x: 438 }, 120, 'in'); });
-    S.camTo(420, 120, 1.5, 150, 'io'); yield 100; S.tween(gpa, { arm: 1 }, 40, 'out');
-    S.camSet(230, 190, 1.6); S.camTo(250, 182, 1.75, 120, 'lin'); yield 90;
+    S.camTo(420, 120, 1.5, 150, 'io'); yield 100;
+    // he stands at the top with one arm up, reaching, the way you are not supposed to reach for lightning
+    S.pose(gpa, 'gp_reach'); gpa.tremble = 0.6; S.camSet(gpa.x + 34, 186, 2.3); S.camTo(gpa.x + 26, 188, 3.0, 130, 'lin'); yield 110;
     S.camSet(432, 70, 2.2); S.tween(seam, { h: 0 }, 30, 'in'); yield 20; hs.on = false; S.flash('#efe6ff', 30); S.fin = true; S.flash('#efe6ff', 30); S.fin = false; S.sfx('tele'); S.sfx('explode'); kael.hidden = true; yield 30;
     yield S.fade(1, 16); S.fadeA = 1; S.music('silence');
     // the title card: bright and held (the engine's own card is dim and short)
