@@ -8,9 +8,9 @@
   // P, the numbers it plays by, all set in test rounds. eSpend, eNear, eAwake: what a point of energy is worth in damage (as a rule,
   // close to powering up, powered up). dashT, guardT: how many frames before the blow it dashes or blocks. calm, push: how long it
   // puts up with someone who does not attack and how fast its patience runs out (calm2, push2: with another Legend). chase: after
-  // so many frames of walking in it dashes. ring, solo, out, raw: 0 switches that part off, for comparing
+  // so many frames of walking in it dashes. ring, solo, out: 0 switches that part off, for comparing
   const LG = HC.legend = SW.legend = { on: true, data: SW.legendData || {}, rec: null, eps: 0,
-    P: { eSpend: 0.5, eNear: 0.9, eAwake: 1.9, save: 999, raw: true, rawWait: 40, chgAwake: 64, dashT: 3, guardT: 4, lead: 12, block: 3, fast: 2.5, holdT: 12, calm: 120, push: 0.1, out: 1, outT: 2, ring: 1, chase: 14, calm2: 60, push2: 0.2, solo: 1, horizonD: 60, horizonN: 90 } };
+    P: { eSpend: 0.5, eNear: 0.9, eAwake: 1.9, chgAwake: 64, dashT: 3, guardT: 4, lead: 12, block: 3, fast: 2.5, holdT: 12, calm: 120, push: 0.1, out: 1, outT: 2, ring: 1, chase: 14, calm2: 60, push2: 0.2, solo: 1, horizonD: 60, horizonN: 90 } };
   const lvOf = f => (f.lv !== undefined ? f.lv : V.diff);
   LG.is = f => !!(f && f.bot && LG.on && HC.on && lvOf(f) === LV);
 
@@ -95,7 +95,7 @@
   function dash(f, k, dir, why) { k[dir] = true; delete k.down; delete k.up; if (tap(f, k, 'dash')) { count(f, 'dash'); if (!f.lg.first) { f.lg.first = 'dodge'; count(f, 'openDodge'); } } say(f, why); return true; }
 
   // ---------- which combo ----------
-  const worth = f => { const S = f.state; return f.p.awakeT > 60 ? LG.P.eAwake : S.energy >= LG.P.save && S.energy < 300 ? 1.6 : S.awaken > 70 ? LG.P.eNear : LG.P.eSpend; };
+  const worth = f => (f.p.awakeT > 60 ? LG.P.eAwake : f.state.awaken > 70 ? LG.P.eNear : LG.P.eSpend);
   const Tcls = T => (T > 26 ? 'l' : T > 12 ? 'm' : 's');
   // the hero's combos (js/hardcore-data.js), and for each one with a jump in it the same combo without its second, airborne half:
   // up there it can neither guard nor step aside, and which of the two pays is learned hero by hero
@@ -251,16 +251,13 @@
   }
 
   // ---------- the ultimate ----------
-  // it cannot be hit out of it once it starts, so the best moment is while the other one is committed to something: it cannot
-  // guard then. Ready and nothing of the kind in sight, it waits a little and goes anyway
+  // once it has started nobody gets out of it: it holds the other one still and takes its 47% from any distance, through a guard.
+  // So there is nothing to wait for, and whoever is ready first should go first
   function ultimate(f, o, k, c) {
-    const g = f.lg, { p, q, th } = c;
-    if (!LG.P.raw || !HC.ultReady(f) || !c.can || !p.onGround || q.state === 'ult' || q.state === 'awaken' || q.state === 'slip' || q.phaseT > 0) { g.ux = 0; return false; }
-    const m = (MD[f.hero] || {}).X, t = m ? HC.hitT(m, c.adx) : 10; if (t < 0 && c.adx > 60) return false;
-    g.ux = (g.ux || 0) + 1; const tied = c.busy >= 8 || (q.state === 'dash') || (!q.onGround && q.state !== 'hurt') || (c.open && c.openT > 6), hot = th.t <= 2 && th.t >= 1;
-    if (!(tied || hot || g.ux > LG.P.rawWait)) return false;
+    const g = f.lg, { p, q } = c;
+    if (!HC.ultReady(f) || !c.can || !p.onGround || q.state === 'ult' || q.state === 'awaken' || q.state === 'slip' || q.phaseT > 0) return false;
     if (!c.face) { k[c.to] = true; return true; }
-    g.ux = 0; g.plan = null; g.ev = null; count(f, 'ult'); return go(f, k, 'X', 12, 0, 'ULTIMATE');
+    g.plan = null; g.ev = null; count(f, 'ult'); return go(f, k, 'X', 12, 0, 'ULTIMATE');
   }
   function powerUp(f, k, c) { if (!(c.S.awaken >= 100) || c.p.awakeT > 0 || !c.can || !c.p.onGround || c.open) return false; if (tap(f, k, 'awaken')) count(f, 'power'); say(f, 'POWER UP'); return true; }
 
