@@ -39,7 +39,7 @@
     return (zcache[key] = set);
   };
   const imgs = {};
-  MV.img = function (src) { src = src.replace(/^\//, ''); if (!imgs[src]) { const im = new Image(); im.src = src; imgs[src] = im; } return imgs[src]; };
+  MV.img = function (src) { src = src.replace(/^\//, ''); return imgs[src] || (imgs[src] = art.picture(src)); };
   MV.imgReady = () => Object.keys(imgs).every(k => imgs[k].complete);
   // a painted set: full-screen paintings (drawn at film resolution) with the characters standing on `ground`.
   // layers = [{ src, alpha }] are stacked; tween a layer's alpha to dissolve one painting into another.

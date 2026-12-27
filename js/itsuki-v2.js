@@ -422,15 +422,13 @@
 
   // his splash art: Itsuki's, steeped in the violet of the singularity (no new art; the picture is not redrawn)
   function tinted(src, key) {
-    const im = new Image();
-    im.onload = () => {
+    art.picture(src, im => {
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
       x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0);
       x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = '#3a0a6a'; x.fillRect(0, 0, c.width, c.height);
       x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.18; x.fillStyle = '#9d4edd'; x.fillRect(0, 0, c.width, c.height);
       art.bg[key] = c;
-    };
-    im.onerror = () => {}; im.src = src;
+    });
   }
   tinted('assets/bg/hero_itsuki.png', 'hero_' + ID); tinted('assets/bg/ult_itsuki.png', 'ult_' + ID);
 

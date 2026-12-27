@@ -702,6 +702,6 @@
   }
   const _init = art.init; art.init = function () { _init(); try { bakeHeroes(); } catch (e) { console.error(e); NEW.forEach(id => { art.sheets[id] = art.sheets[id] || art.sheets[BORROW[id]]; art.sheets[id + '_aw'] = art.sheets[id + '_aw'] || art.sheets[id]; }); } };
   // splash art: assets/bg/hero_<id>.png (96x128) and ult_<id>.png (520x260); a hero whose file is missing falls back to its sprite
-  NEW.forEach(id => ['hero_', 'ult_'].forEach(k => { const im = new Image(); im.onload = () => { art.bg[k + id] = im; }; im.onerror = () => {}; im.src = 'assets/bg/' + k + id + '.png'; }));
+  NEW.forEach(id => ['hero_', 'ult_'].forEach(k => art.load(k + id)));
   SW.heroes4 = NEW;
 })();

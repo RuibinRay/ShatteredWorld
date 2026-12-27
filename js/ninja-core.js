@@ -161,7 +161,7 @@
   const _init = art.init; art.init = function () { _init(); bake(); borrow(); };
   if (art.sheets && art.sheets.kael) { bake(); borrow(); }   // the game had already started when this file loaded
   // splash art, if it exists: assets/bg/hero_<id>.png (96x128) and ult_<id>.png (520x260); otherwise the sprite is shown
-  const portraits = ids => ids.forEach(id => ['hero_', 'ult_'].forEach(k => { const im = new Image(); im.onload = () => { art.bg[k + id] = im; }; im.onerror = () => {}; im.src = 'assets/bg/' + k + id + '.png'; }));
+  const portraits = ids => ids.forEach(id => ['hero_', 'ult_'].forEach(k => art.load(k + id)));
 
   // ---------- the Versus hero grid: a small clan mark on each ninja's tile, and a line under the name ----------
   // more than 50 heroes: thirteen columns of narrower tiles (five rows hold 65), drawn here instead of heroes4.js's ten

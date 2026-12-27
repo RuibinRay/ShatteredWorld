@@ -1230,6 +1230,8 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
   the shared work canvas back, and no sheet could be painted any more.
 - The game canvas itself says `willReadFrequently: false` (`js/game.js`), so that the browser never moves it off the graphics
   card when a test or a recording reads it back.
+- Hero portraits and the pictures of the story films are loaded with `art.picture` (`js/art.js`): a download that fails is asked
+  for again after 1, 3, 9, 27, 81, 243 and 729 seconds, and the picture appears as soon as it has arrived.
 - Backdrops, title art and the memory illustrations in `assets/bg/` were generated with Higgsfield (Recraft V4.1).
   Full-size originals are in `assets/source/`, the prompts in `tools/higgsfield-backdrops.json`.
   To make more: set `$env:HF_KEY = "<key id>:<key secret>"` and run `tools/higgsfield-generate.ps1`.

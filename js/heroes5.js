@@ -325,6 +325,6 @@
   }
   const _init = art.init; art.init = function () { _init(); try { bakeHeroes(); } catch (e) { console.error(e); } borrow(); };
   // splash art, if it exists: assets/bg/hero_<id>.png (96x128) and ult_<id>.png (520x260); otherwise the sprite is shown
-  NEW.forEach(id => ['hero_', 'ult_'].forEach(k => { const im = new Image(); im.onload = () => { art.bg[k + id] = im; }; im.onerror = () => {}; im.src = 'assets/bg/' + k + id + '.png'; }));
+  NEW.forEach(id => ['hero_', 'ult_'].forEach(k => art.load(k + id)));
   SW.heroes5 = NEW;
 })();

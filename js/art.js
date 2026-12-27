@@ -567,12 +567,23 @@
     return c;
   };
 
-  // ---------- backdrops ----------
-  ['slums', 'market', 'metro', 'medlab', 'skyport', 'surface', 'pit', 'title', 'mem_kael', 'mem_nyra', 'hero_kael', 'hero_nyra', 'hero_fenn', 'hero_isolde', 'hero_brakk', 'hero_pyra', 'hero_gale', 'hero_ashka', 'hero_dyna', 'hero_vesper'].forEach(n => {
+  // ---------- backdrops and portraits ----------
+  // A picture file: `got` is called with it once it has arrived. A download that fails is asked for again after 1, 3, 9, 27, 81,
+  // 243 and 729 seconds, so long because the site's cache can hold on to a "not found" for minutes, and under a new address, so
+  // that the browser does not answer with a refusal it has kept. After that the file counts as missing.
+  // The game starts on the page's load event, which waits for every picture on its way: so nothing is asked for again before it.
+  art.picture = function (src, got) {
     const im = new Image();
-    im.onload = () => { art.bg[n] = im; };
-    im.src = 'assets/bg/' + n + '.png';
-  });
+    let n = 0;
+    const again = () => { if (document.readyState === 'complete') im.src = src + '?again=' + n; else window.addEventListener('load', again, { once: true }); };
+    if (got) im.onload = () => got(im);
+    im.onerror = () => { if (n < 7) setTimeout(again, 1000 * Math.pow(3, n++)); };
+    im.src = src;
+    return im;
+  };
+  // assets/bg/<name>.png, in art.bg as soon as it is there
+  art.load = name => art.picture('assets/bg/' + name + '.png', im => { art.bg[name] = im; });
+  ['slums', 'market', 'metro', 'medlab', 'skyport', 'surface', 'pit', 'title', 'mem_kael', 'mem_nyra', 'hero_kael', 'hero_nyra', 'hero_fenn', 'hero_isolde', 'hero_brakk', 'hero_pyra', 'hero_gale', 'hero_ashka', 'hero_dyna', 'hero_vesper'].forEach(n => art.load(n));
   art.mid = function (themeId) {
     if (art.mids[themeId]) return art.mids[themeId];
     const th = art.themes[themeId], W = 512, H = 300, [c, x] = SW.canvas(W, H), r = SW.rng(themeId.length * 97 + themeId.charCodeAt(0));
