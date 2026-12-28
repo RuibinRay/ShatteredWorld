@@ -439,7 +439,7 @@
     const _vd = V.draw; V.draw = function (ctx, g) {
       _vd.apply(this, arguments);
       if (V.phase !== 'pick' || !V.pick || D.heroOrder[V.pick[V.step]] !== ID || !SW.lockedVs || !SW.lockedVs(ID)) return;
-      const base = SW.lockedVs.base || _lk, n = base ? D.heroOrder.filter(h => h !== BASE && h !== ID && base(h)).length : 0, text = SW.text, ui = SW.ui, Wd = SW.W;
+      const base = SW.lockedVs.base || _lk, n = base ? D.heroOrder.filter(h => h !== BASE && h !== ID && !SW.data.heroes[h].thorn && base(h)).length : 0, text = SW.text, ui = SW.ui, Wd = SW.W;
       ui.panel(ctx, 6, 230, Wd - 12, 34, '#c77dff', 0.97);
       text(ctx, 'ITSUKI · AWAKENED - LOCKED', 12, 234, '#c77dff');
       text(ctx, n > 0 ? 'Opens with Itsuki: unlock every other hero first. Still locked: {0}'.replace('{0}', n) : 'Opens with Itsuki: unlock every other hero first.', 12, 244, '#ffffff');

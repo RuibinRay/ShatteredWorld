@@ -208,7 +208,7 @@
     _vd.call(this, ctx, g);
     if (V.phase !== 'pick') return;
     const id = D.heroOrder[V.pick[V.step]];
-    if (isNinja(id)) text(ctx, 'HIDDEN CLANS  -  VERSUS ONLY', W - 10, 235, HR[id].colorHi, { align: 'right' });
+    if (isNinja(id)) text(ctx, HR[id].wing || 'HIDDEN CLANS  -  VERSUS ONLY', W - 10, 235, HR[id].colorHi, { align: 'right' });
   };
 
   // ---------- the Hidden Gorge: a Versus stage for the clans (listed in versus.js STAGES; backdrop assets/bg/bg_vs_clans.png,

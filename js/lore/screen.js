@@ -491,7 +491,7 @@
 
   // ================= checks (console only) =================
   {
-    const miss = Object.keys(HR).filter(id => HR[id] && (HR[id].clan || D.heroOrder.indexOf(id) >= 0) && !storyId(id));
+    const miss = Object.keys(HR).filter(id => HR[id] && !HR[id].thorn && (HR[id].clan || D.heroOrder.indexOf(id) >= 0) && !storyId(id));
     const bad = []; Object.keys(L.ties).forEach(id => (L.ties[id] || []).forEach(t => { if (!known(t.to)) bad.push(id + '>' + t.name); }));
     if (miss.length || bad.length) console.warn('Hero Stories:', { noStory: miss, tiesToUnknown: bad });
   }

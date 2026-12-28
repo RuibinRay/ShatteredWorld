@@ -466,7 +466,7 @@
 
   // ---------- the lock: open only when every other locked hero is open ----------
   const _lk = SW.lockedVs;
-  const othersLocked = () => (_lk ? D.heroOrder.filter(h => h !== IT && _lk(h)).length : 0);
+  const othersLocked = () => (_lk ? D.heroOrder.filter(h => h !== IT && !D.heroes[h].thorn && _lk(h)).length : 0);
   if (_lk) SW.lockedVs = id => (id === IT ? othersLocked() > 0 || _lk(IT) : _lk(id));
   if (V && V.draw) {
     const _vd = V.draw; V.draw = function (ctx, g) {

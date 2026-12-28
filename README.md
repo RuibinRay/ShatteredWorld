@@ -607,6 +607,51 @@ His J chain, launcher, sweep and air string hit harder and reach further, each h
 pose of its own. Five Calamities, his ultimate, brings all five in turn. The Nightmare bot uses Storm Seize and two
 learned routes for him (`params.itsuki` and `routes.itsuki` in `js/hardcore-data.js`).
 
+## The Thorn King heroes (`js/thorn/`)
+
+Eighteen fighters from the second book, *The Thorn King*. They are only in Versus, and **only the unlock code opens them**: no
+feat, no story chapter and no number of wins does. While they are locked they are never picked at random and never appear in
+Arcade, Survival or Tournament. In hero select they have a page of their own: **L** turns to it and back (or walk off the
+bottom of the first page).
+
+| Hero | Who | Fights with |
+|---|---|---|
+| Jun | the Water-Bearer | a yoke with two iron pails: he catches a blow, keeps half and pours the other half back |
+| Ying | the Projectionist | a hand-cranked film projector: a train, a tiger, a general and a dragon step out of its light |
+| Mu | the Thousandfold | a body that turns to steel, quicksilver, smoke or lead |
+| Ten | the Underside Rider | a hovering board; walls and the ceiling are road to him |
+| Shizu | the Blind Shot | a very long rifle, aimed by ear |
+| Aster | the Sky-Welder | wings and lasers of light; she flies and shoots |
+| Vector | the Drowned Engineer | a machine arm, three drones, and blueprints that turn to iron |
+| Sala | the Deadwell Rider | a motorbike |
+| Wick | the Boy Who Outran Fire | burning boots; he is the fastest of them |
+| Glitch | the Girl in the Screens | windows, lag, copy and paste |
+| Hither | the Seam-Walker | tailor's shears that cut holes in the air |
+| Yon | the Porter | a travelling trunk with a whole street in it |
+| Audra | the Far Voice | things that move because she means it |
+| Rowan | the Empty Knight | a suit of armour with nobody inside |
+| Gilda | the Golden Queen | hands that turn what they touch to gold |
+| Somni | the Dream-Warden | moths, sleep and nightmares |
+| Hugo | the Quiet Doctor | a doctor's bag, until **O** turns him into the Big One: a giant with five other skills |
+| Motley | the Last Fool | juggling balls, a jack-in-the-box and a laughing fit |
+
+- **One file per hero** (`js/thorn/<id>.js`): sprite, moves, effects, texts in three languages, the cinematic of the ultimate.
+  `thorn-core.js` loads before them and holds what they share (registering, the second page of hero select, states such as
+  *put to sleep*, *no skills* or *keys swapped*, and a second body for Hugo). `thorn-late.js` loads after every drawing layer and
+  puts each hero's own entry into the tables that hold one entry per hero (strokes, emblems, stages of the ultimate, weights,
+  kinds of skill, throws, balance). `bots.js` is made by a program: combos, when each skill lands and how far it reaches, for the
+  Nightmare and Legend bots.
+- **Their pictures are loaded when somebody looks at them** (two each: the portrait on the second page, the wide one when a fight
+  begins), so they add nothing to the start of the game for players who never open them.
+- They follow the same rules as everybody else: five skills with a kind each (`js/clash.js`), an ultimate worth 47% of the
+  opponent's health, a mode on S + O and an awakening on O.
+- `tools/thorn-test.js` throws every move of every one of them (near, far, in the air, awakened), checks texts, tables, counters
+  and throws, and that nothing they draw uses chance.
+- Tested: every move of all eighteen without an error, in three languages; as Nightmare bots each of them wins 47 to 53% of 384
+  rounds against the 64 older heroes, and Legend beats Nightmare with each of them in 80 to 100%; 33 seeded fights of the older
+  heroes are the same as before, picture for picture; the page loads about 0.1 s longer and holds no more memory.
+- An ultimate of theirs always ends with its last blow: the small hits before it leave an almost beaten enemy with 1 health.
+
 ## The Versus entrance (`js/vsintro.js`)
 
 When a new pair of fighters meets (the first round of a match, each new Arcade or Survival opponent, each 3 vs 3 swap,
@@ -1309,6 +1354,8 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
 | `js/world-sky.js` | Aurelia and the roads up: the Skylift, the Noble Ring, the Spire, the Engine Core (the Director, fused, the Convergence), the Underside and the Tether Fields |
 | `js/heroes4.js` | Third expansion: ten more heroes, their abilities, ultimates and special rules (rift guard, long arms, true draw ...), sprites, the 20-hero grid |
 | `js/heroes5.js` | Five more heroes (Kiri, Tarn, Maren, Yara, Brann): kits, traits, ultimates, sprites, unlock feats |
+| `js/thorn/thorn-core.js`, `js/thorn/<id>.js` | The 18 Thorn King heroes, one file each, and what they share; opened only by the unlock code |
+| `js/thorn/thorn-late.js`, `js/thorn/bots.js` | Their entries in the tables of the later layers; their bots' combos and move knowledge (made by a program) |
 | `js/world-tutorials.js` | The 23 bonus heroes' home areas (the old tutorial maps): their themes, bosses, cast sprites and maps |
 | `js/mods.js` | Cyber mods: material drops, crafting at save points, the Esc > MODS tab and every mod's effect; also the extra pause-tab list (`SW.pauseTabs`) |
 | `js/heat.js` | Heat (stars, patrols, the Hunter, vents) and factions (standing, perks, jobs boards, the Esc > FACTIONS tab) |
@@ -1317,6 +1364,7 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
 | `js/difficulty.js` | Easy / Medium / Hard / Nightmare, the menus for it, and the easier first bosses |
 | `js/moves.js` | Moves update: the S + I skill for every hero, cooldowns, combo linking, the power mode on S + O, and the effects pass |
 | `js/world-lang.js` | Spanish and Chinese for the Roots' and Tether Fields' place, enemy and boss names and prompts |
+| `tools/thorn-test.js` | Throws every move of the Thorn King heroes and checks their texts, tables, counters and grabs |
 | `tools/harness.js` | Frame-by-frame test driver used to play-test both campaigns |
 
 Adding content is mostly data: a new mission is an entry in `D.missions`, a new enemy an entry in `D.enemies`, a new zone a
