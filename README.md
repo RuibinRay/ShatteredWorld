@@ -55,6 +55,18 @@ Not on touch: Player vs Player (two players need a keyboard) and typing the unlo
 - **Home Screen icon** (`assets/icons/`): Kael and Nyra facing off across the crack, drawn from the game's own sprites
   (64 px, scaled up without smoothing): 180 px for iPhone, 192 and 512 px for Android and the manifest.
 
+## The guide arrow (`js/story/guide-arrow.js`)
+
+Every mission of the story has a gold arrow that points at what to do next, with the key to press and a few words: the wall to
+climb, the lever to hold, the one to hit. When the target is off the screen the arrow waits at the edge and says how far it is.
+Danger is called over Kael's own head ("S Hold: block it", "D Move!", "K Jump!"), and a block only while there is still time to
+raise the guard. Film scenes that wait for a key, the kite flight and the fights played as another hero have it too. It is
+always on, in all three languages, and never shows in talks, Versus, Training or the menus.
+
+- It only looks: no fight, timing or number changes.
+- `SW.guide.F[kind] = (state, boss, beat) => target` holds one entry for each kind of mission. A new kind without an entry
+  points at the nearest enemy, or at the boss. Chinese stands beside each English line, Spanish in the table at the top.
+
 ## Settings and languages (`js/settings.js`, `js/i18n.js`, `js/lang/`)
 
 Title screen > **Settings**: Language (English, Español, 简体中文), touch controls, sound effects volume, music volume. In the story,
