@@ -657,6 +657,10 @@ bottom of the first page).
   puts each hero's own entry into the tables that hold one entry per hero (strokes, emblems, stages of the ultimate, weights,
   kinds of skill, throws, balance). `bots.js` is made by a program: combos, when each skill lands and how far it reaches, for the
   Nightmare and Legend bots.
+- **Their stories are in Hero Stories** (the title menu, or **M** in hero select), in a tab of their own: a page and a map of
+  relationships for each, taken from the book. Anybody can read them, also while the heroes are locked. `tools/lore-build.js`
+  makes `js/lore/heroes.js` and `js/lore/thorn.js` from the text of the two books; `tools/lore-test.js` draws every page in every
+  language and looks for text that is cut off, covered or half translated.
 - **Their pictures are loaded when somebody looks at them** (two each: the portrait on the second page, the wide one when a fight
   begins), so they add nothing to the start of the game for players who never open them.
 - They follow the same rules as everybody else: five skills with a kind each (`js/clash.js`), an ultimate worth 47% of the
@@ -1376,6 +1380,8 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
 | `js/heroes5.js` | Five more heroes (Kiri, Tarn, Maren, Yara, Brann): kits, traits, ultimates, sprites, unlock feats |
 | `js/thorn/thorn-core.js`, `js/thorn/<id>.js` | The 18 Thorn King heroes, one file each, and what they share; opened only by the unlock code |
 | `js/thorn/thorn-late.js`, `js/thorn/bots.js` | Their entries in the tables of the later layers; their bots' combos and move knowledge (made by a program) |
+| `js/lore/screen.js` | Hero Stories: the tabs, the faces, the story pages and the relationship maps |
+| `js/lore/heroes.js`, `js/lore/thorn.js`, `js/lore/book.js` | What it shows: the heroes of the first and of the second book (both made by `tools/lore-build.js`), and the first book's chapters |
 | `js/world-tutorials.js` | The 23 bonus heroes' home areas (the old tutorial maps): their themes, bosses, cast sprites and maps |
 | `js/mods.js` | Cyber mods: material drops, crafting at save points, the Esc > MODS tab and every mod's effect; also the extra pause-tab list (`SW.pauseTabs`) |
 | `js/heat.js` | Heat (stars, patrols, the Hunter, vents) and factions (standing, perks, jobs boards, the Esc > FACTIONS tab) |
@@ -1384,6 +1390,7 @@ ghost-step escape, air recovery). Those ideas were re-implemented from scratch h
 | `js/difficulty.js` | Easy / Medium / Hard / Nightmare, the menus for it, and the easier first bosses |
 | `js/moves.js` | Moves update: the S + I skill for every hero, cooldowns, combo linking, the power mode on S + O, and the effects pass |
 | `js/world-lang.js` | Spanish and Chinese for the Roots' and Tether Fields' place, enemy and boss names and prompts |
+| `tools/lore-build.js`, `tools/lore-test.js` | Make the data of Hero Stories from the books' text; draw every page in three languages and look for flaws |
 | `tools/thorn-test.js` | Throws every move of the Thorn King heroes and checks their texts, tables, counters and grabs |
 | `tools/harness.js` | Frame-by-frame test driver used to play-test both campaigns |
 
