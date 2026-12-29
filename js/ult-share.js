@@ -22,31 +22,46 @@
     if (!a.u55 || a.u55.done || a.u55.p !== p) a.u55 = { dealt: 0, landed: false, done: false, t0: V.t, p };
     return a.u55;
   }
-  // what an ultimate left behind (a shot, a summon: no atk.src) still counts toward its 47% for a second after it ends.
-  // Only in the round it was cast in (u.p: each round gives the fighter a new body, and V.t starts again at 0): a record
-  // from an earlier round read V.t - u.end as negative, "just after the ultimate", and every hit the hero landed in round
-  // 2 or 3 went in for 0 until the clock passed the frame that ultimate had ended on (fixed 2026-11-29)
-  function afterOf(a, atk) {
-    const u = a.u55;
-    return u && u.p === a.p && u.done && V.t - u.end < 60 && !(atk && atk.src) ? u : null;
+  // What an ultimate leaves behind (Fenn's wolf, Gale's twister, Apis's bees, the last blow of Hex) still counts toward its 47%
+  // for a moment after it ends; what the fighter does after it is a new blow and counts in full. Until 2026-12-29 this went by the
+  // clock alone: every hit of the second after an ultimate was taken for a leftover, so blows, skills and throws all did 0. Now
+  // everything a fighter's ultimate makes carries its mark (fromUlt), and while such a thing moves, `now` says whose hits these are
+  const LATE = 90;
+  let now = null;
+  function mark(a, o, u) {   // u: the ultimate that made it, 0: something else
+    if (!o || o.fromUlt !== undefined) return;
+    o.fromUlt = u;
+    if (!u || typeof o.update !== 'function') return;
+    const up = o.update;
+    o.update = function () {
+      const was = now, E = a.ents, S = a.shots, e = E.length, s = S.length;
+      now = u;
+      try { return up.apply(this, arguments); } finally {
+        now = was;
+        for (let i = e; i < E.length; i++) mark(a, E[i], u);   // what it makes in its turn is the ultimate's too
+        for (let i = s; i < S.length; i++) mark(a, S[i], u);
+      }
+    };
   }
-  // is this blow of fighter a's part of an ultimate: thrown while it runs, or left behind by it? Versus asks before it fills the
-  // bars of the one who is hit (js/versus.js). The ultimate ends some moments before V.update below closes its record
-  U.of = function (a, atk) {
-    if (a.p.state === 'ult') return true;
-    const u = a.u55; return !!(u && u.p === a.p && (!u.done || V.t - u.end < 60) && !(atk && atk.src));
-  };
+  // the ultimate this blow of fighter a's belongs to, or null. (It ends some moments before V.update below closes its record.)
+  // Only in the round it was cast in (u.p): each round gives the fighter a new body, and V.t starts again at 0
+  function partOf(a) {
+    const u = ultOf(a) || a.u55;
+    return u && u.p === a.p && (!u.done || (now === u && V.t - u.end < LATE)) ? u : null;
+  }
+  // Versus asks before it fills the bars of the one who is hit (js/versus.js)
+  U.of = a => a.p.state === 'ult' || !!partOf(a);
   const _th = P.takeHit;
   P.takeHit = function (atk, g) {
     if (!live()) return _th.apply(this, arguments);
     const f = V.cur, a = f && other(f);
     if (!f || f.p !== this || !a) return _th.apply(this, arguments);
-    const u = ultOf(a) || afterOf(a, atk);
+    const u = partOf(a);
     if (!u) return _th.apply(this, arguments);
     const cap = Math.round(maxHp(f) * U.SHARE), room = Math.max(0, cap - u.dealt), hp0 = f.state.hp;
     const a2 = atk && atk.dmg > room ? Object.assign({}, atk, { dmg: room }) : atk;
     const r = _th.call(this, a2, g);
-    if (r === 'hit') { u.landed = true; u.dealt += Math.max(0, hp0 - f.state.hp); }
+    if (r === 'hit') { u.landed = true; u.dealt += Math.max(0, hp0 - f.state.hp); if (atk && atk.status && atk.status.burn) u.lit = true; }
     return r;
   };
   // when the ultimate is over: the rest of the 47%, if it landed
@@ -56,9 +71,13 @@
     if (!live()) return out;
     V.f.forEach(a => {
       if (a.u55 && a.u55.p !== a.p) a.u55 = null;   // left over from an earlier round (an ultimate cut off by the KO included): no cap, no burn cut, no top-up now
-      const u = a.u55, f0 = other(a);
-      // a burn the ultimate set would go on taking health past its 47%: none while it runs or just after
-      if (u && f0 && (!u.done || V.t - u.end < 60) && f0.burnT > 0) f0.burnT = 0;
+      if (a.p.state === 'ult') ultOf(a);
+      const u = a.u55, f0 = other(a), made = u && !u.done ? u : 0;
+      for (const o of a.ents) mark(a, o, made);
+      for (const o of a.shots) mark(a, o, made);
+      // a burn the ultimate set would go on taking health past its 47%: none while it runs, none from what it left behind
+      if (u && f0 && (!u.done || u.lit) && f0.burnT > 0) f0.burnT = 0;
+      if (u) u.lit = false;
       if (!u || u.done || a.p.state === 'ult') return;
       u.done = true; u.end = V.t;
       const f = other(a); if (!f || !u.landed || f.p.dead || f.state.hp <= 0) return;
