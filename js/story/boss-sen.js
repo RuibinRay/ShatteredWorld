@@ -1,21 +1,26 @@
 'use strict';
 // Shattered Worlds - SEN under the sakura (chapter 7, film episode 7). Three times under the one tree:
-//   { kind: 'sen' }     "Win against me once." The duel Kael cannot win: nothing he throws touches Sen (it hits the
-//                       pillar, the floor, the tree and the ceiling), and it lasts as long as one petal takes to fall.
-//       Draw            a line of light the length of the platform, out of the stillness (jump it, or S). A totem in
-//                       its way falls in two.
+//   { kind: 'sen' }     "Win against me once." Dodging only. Every stroke of his that does not cut Kael gives him one
+//                       throw, by itself, and it hits the pillar, the floor, the tree or the ceiling: never Sen. The one
+//                       petal sinks a little with each; after eight it has nearly landed, and he loses, as in the film.
+//       Draw            a line of light the length of the platform, out of the stillness: jump it. A guard does not
+//                       hold it, and a totem in its way falls in two. Later he turns round and draws again.
 //       Three Breaths   three crescents: S, S, and the third is the heavy one (jump it).
-//       Falling Leaf    the rising cut, when he stands too close (S).
-//   { kind: 'spar' }    The day before the tournament: the old rule. Fists meet the sheath now, and on every fourth
-//                       exchange he has to give ground; lightning thrown still scatters. It ends on one knee.
-//   { kind: 'spar2' }   The petal is still up there. All of it, into one point: Storm Pierce (W + U), learned between
-//                       the two parts, is the only thing that goes through his guard.
+//       Falling Leaf    he comes close, and then the rising cut (S, or step back).
+//   { kind: 'spar' }    The day before the tournament: the old rule. Fists only. The sheath stops them, until he has swung
+//                       and missed: then he is open for a moment, and three hits make him give a step of ground. Five
+//                       steps, and he answers with all of it: one knee. Lightning thrown still scatters.
+//   { kind: 'spar2' }   The petal is still up there. All of it, into one point: Storm Pierce (W + U), learned between the
+//                       two parts, once. He steps aside from it while he stands still; when his line of light is there he
+//                       has begun his own stroke and cannot. The line stays longer after every miss.
+// On the floor he gets up again (his health comes back), and after three falls the story goes on: nobody is stuck here.
 // Nobody dies under the tree: Kael's health stops a little above nothing.
 (function () {
   const SW = window.SW, C = SW.ch2, X3 = SW.ch3, X4 = SW.ch4, X6 = SW.ch6, X7 = SW.ch7, T = SW.tale, G = SW.game, art = SW.art, fx = SW.fx, D = SW.data, Y = SW.yard, I = SW.input, MV = window.MV;
   if (!C || !X4 || !X6 || !X7 || !C.FilmBoss || !MV.ep7) return;
   const W = Y.W, R = art.rect, GOLD = '#ffe27a', PINK = '#ffa0c0', PHI = '#ffe6ee', clamp = SW.clamp, sfx = C.sfx, waitN = C.wait, TREE = MV.ep7.TREE;
   const totem = z => SW.Totem && z.ents.find(e => e instanceof SW.Totem && !e.gone);
+  const NEED = 8, STEPS = 5;   // strokes to dodge; steps of ground
   const LIST = ['floor', 'tree', 'pillar', 'ceil'], NAME = { floor: ['the floor', '地面'], tree: ['the tree', '树'], pillar: ['the pillar', '柱子'], ceil: ['the ceiling', '天花板'] };
 
   // a bolt from Kael's hand to something that is not Sen
@@ -33,15 +38,19 @@
     static at(st, x, mode) {
       const sub = mode === 'duel' ? W('Nine years of petals', '砍了九年的花') : mode === 'spar' ? W('The old rule', '老规矩') : W('Before the petal falls', '花落之前');
       const b = C.FilmBoss.make(Sen, 'tl_sen', { name: W('SEN', '森恩'), sub, sheet: D.heroes.sen.sheet, hp: 100, dmg: 8, speed: 2, xp: 0, creds: 0, boss: 'sen', idle: 30, w: 14, h: 32 }, x, st.g, 0);
-      return Object.assign(b, { stg: st, col: PINK, lo: st.X(350), hi: st.X(800), mode, _3: 1, cres: [], mv: 0, asideT: 0, meet: 0 });
+      return Object.assign(b, { stg: st, col: PINK, lo: st.X(350), hi: st.X(800), mode, _3: 1, cres: [], mv: 0, asideT: 0, meet: 0, hurtT: 0, openN: 0, inHit: 0, poked: 0, win: 0 });
     }
-    floor() { return this.hpMax; }
-    // nothing lands. In the spar his sheath meets the fists; only the one point goes through
+    floor() { return 1; }
+    // in the duel nothing lands. In the spar the sheath meets the fists, except in the moment after a stroke that missed.
+    // At the end only the one point goes through, and only once his own stroke has begun
     takeHit(atk, g) {
-      if (this.over || this.invuln > 0) return 'none'; const p = g.player, s = T.run.st;
-      if (this.mode === 'one' && atk.kaelPierce) { this.through(p); return 'hit'; }
-      const close = Math.abs(p.x - this.x) < 58 && /attack|airatk/.test(p.state);
-      if (this.mode !== 'duel' && close) { atk.dealt = 0; s.traded = (s.traded || 0) + 1; this.meet = 12; this.face2(p); if (s.traded % 4 === 0 && !this.busy) { this.x = clamp(this.x + this.face * -34, this.lo, this.hi); fx.dust(this.x, this.y, 3, this.face); if (!s.gave) { s.gave = 1; fx.text(this.x, this.y - 52, W('he gives ground', '他退了一步'), GOLD); } } return 'block'; }
+      if (this.over || this.invuln > 0) return 'none'; const p = g.player, s = T.run.st, close = Math.abs(p.x - this.x) < 62 && /attack|airatk/.test(p.state);
+      if (this.mode === 'one' && atk.kaelPierce && s.good) { this.through(p); return 'hit'; }
+      if (this.mode !== 'duel' && close) {
+        this.face2(p);
+        if (this.openN > 0) { this.inHit++; s.traded++; this.flashT = 5; this.hurtT = 9; atk.dealt = Math.ceil(this.hpMax / (STEPS * 3)); this.hp = Math.max(1, this.hp - atk.dealt); return 'hit'; }
+        atk.dealt = 0; this.meet = 12; this.poked++; if (this.poked === 3 && s.tips < 2 && this.mode === 'spar') { s.tips++; fx.text(this.x, this.y - 52, W('the sheath stops it. Let him swing first', '刀鞘挡住了。先让他出手'), PHI); } return 'block';
+      }
       this.aside(p, close); return 'none';
     }
     aside(p, close) {   // by the width of a petal
@@ -49,9 +58,9 @@
       if (close && !this.busy) { const d = this.x >= p.x ? 1 : -1, to = this.x + d * 26; this.x = to < this.lo || to > this.hi ? clamp(p.x - d * 44, this.lo, this.hi) : to; }
       else if (!close && Math.random() < 0.5) wild('tree');
     }
-    pose() { return this.meet > 0 && !this.forcePose ? ['guard', 0] : super.pose(); }
+    pose() { return this.hurtT > 0 ? ['hurt', 0] : this.meet > 0 && !this.forcePose ? ['guard', 0] : super.pose(); }
     // ---- endings
-    quiet() { this.over = true; this.hittable = false; T.run.busy = true; this.cres.length = 0; this.line = null; this.tele = 0; this.gen = null; this.forcePose = null; G.zone.shots.length = 0; const tm = totem(G.zone); if (tm) tm.gone = true; }
+    quiet() { this.over = true; this.openN = this.win = this.hurtT = 0; this.hittable = false; T.run.busy = true; this.cres.length = 0; this.line = null; this.tele = 0; this.gen = null; this.forcePose = null; G.zone.shots.length = 0; const tm = totem(G.zone); if (tm) tm.gone = true; }
     // the duel: three breaths, and the petal lands on his nose
     lose(p) {
       this.quiet(); const me = this, st = this.stg, s = T.run.st; let n = 0; const P0 = { x: p.x }; this.x = clamp(p.x + 104, st.X(430), st.X(800)); this.face = -1; fx.ghost(this.sheet, 'dash', 0, this.x + 30, this.y, true); sfx('tele'); s.fin = [];
@@ -92,7 +101,7 @@
     tickCres(g) {
       const p = g.player, gy = this.stg.g;
       for (const c of this.cres) { c.x += c.vx; c.n++; if (c.n > 80 || c.x < this.stg.X(330) || c.x > this.stg.X(850)) { c.dead = 1; continue; }
-        if (!p.dead && Math.abs(c.x - p.x) < (c.big ? 12 : 9) && p.y > gy - 26 && p.iframes <= 0 && p.invuln <= 0) { c.dead = 1; p.takeHit({ team: 'enemy', dmg: c.big ? 11 : 5, kx: c.big ? 5 : 2, ky: c.big ? -3.4 : 0, heavy: c.big, unblockable: c.big, srcX: c.x - c.vx * 4, hitSet: new Set(), src: this }, g); fx.spark(c.x, gy - 20, PINK, c.big ? 14 : 6, 2.4); } }
+        if (!p.dead && Math.abs(c.x - p.x) < (c.big ? 12 : 9) && p.y > gy - 26 && p.iframes <= 0 && p.invuln <= 0) { c.dead = 1; p.takeHit({ team: 'enemy', dmg: c.big ? T.run.st.cut : Math.ceil(T.run.st.cut * 0.6), kx: c.big ? 5 : 2, ky: c.big ? -3.4 : 0, heavy: c.big, unblockable: c.big, srcX: c.x - c.vx * 4, hitSet: new Set(), src: this }, g); fx.spark(c.x, gy - 20, PINK, c.big ? 14 : 6, 2.4); } }
       this.cres = this.cres.filter(c => !c.dead);
     }
     over2(c, x, y) {
@@ -103,47 +112,68 @@
       if (this.pl) { const L = this.pl; c.globalAlpha = Math.min(1, L.n / 10); R(c, '#ffffff', Math.round(Math.min(L.a, L.b) - bx), Math.round(y - 22), Math.abs(L.b - L.a), 2); R(c, PINK, Math.round(Math.min(L.a, L.b) - bx), Math.round(y - 19), Math.abs(L.b - L.a), 1); c.globalAlpha = 1; }
     }
     update(g, z) {
-      if (g.busy()) { super.update(g, z); return; } if (this.asideT > 0) this.asideT--; if (this.meet > 0) this.meet--; if (this.pl && --this.pl.n <= 0) this.pl = null;
+      if (g.busy()) { super.update(g, z); return; } if (this.asideT > 0) this.asideT--; if (this.meet > 0) this.meet--; if (this.hurtT > 0) this.hurtT--; if (this.pl && --this.pl.n <= 0) this.pl = null;
       if (this.over) { super.update(g, z); return; } this.tickCres(g); super.update(g, z);
     }
     // ---- what he does
     * still(n) { for (let i = 0; i < n; i++) { this.vx = 0; yield; } }
-    * iai(p) {   // the draw, out of the stillness
-      this.busy = 1; this.face2(p); const d = this.face, x0 = this.x, to = clamp(p.x + d * 72, this.lo, this.hi); this.forcePose = ['guard', 0]; this.tele = 30; for (let i = 0; i < 30; i++) { this.vx = 0; this.line = { a: x0, b: to }; yield; } this.line = null; sfx('dash'); sfx('swing');
+    * iai(p, n, hold) {   // the draw, out of the stillness; n: how long the line of light is there; hold: it waits for this
+      this.busy = 1; this.face2(p); const d = this.face, x0 = this.x, s = T.run.st; let to = clamp(p.x + d * 72, this.lo, this.hi); this.tele = n; for (let i = 0; i < n; i++) { this.vx = 0; this.forcePose = ['guard', 0]; this.line = { a: x0, b: to }; let w = 0; while (hold && hold() && w++ < 60) { this.tele = 2; yield; } yield; } this.line = null; sfx('dash'); sfx('swing');
       for (let i = 1; i < 7; i++) fx.ghost(this.sheet, 'dash', 0, x0 + (to - x0) * i / 7, this.y, d < 0); this.x = to; this.pl = { a: x0, b: to, n: 16 };
       const tm = totem(G.zone); if (tm && (tm.x - x0) * (tm.x - to) <= 0) { tm.gone = true; fx.spark(tm.x - 5, tm.y - 14, GOLD, 10, 2); fx.spark(tm.x + 5, tm.y - 8, GOLD, 10, 2); sfx('block'); if (!this.t1) { this.t1 = 1; fx.text(tm.x, tm.y - 40, W('the totem falls in two', '图腾断成两截'), PHI); } }
-      if (!p.dead && (p.x - x0) * (p.x - to) <= 0 && p.y > this.y - 28) { SW.strike(G, { team: 'enemy', x: p.x - 10, y: p.y - 32, w: 20, h: 32, dmg: 10, kx: 2.4, hitSet: new Set(), srcX: x0, src: this }); fx.slash(p.x, p.y - 20, d, 2, PINK, 26); }
-      this.face = -d; for (let i = 0; i < 22; i++) { this.vx = 0; this.forcePose = ['a2', 2]; yield; } this.forcePose = null; this.busy = 0;
+      if (!p.dead && (p.x - x0) * (p.x - to) <= 0 && p.y > this.y - 15) { const r = SW.strike(G, { team: 'enemy', x: p.x - 10, y: p.y - 32, w: 20, h: 32, dmg: s.cut, kx: 2.4, unblockable: true, hitSet: new Set(), srcX: x0, src: this }); if (r) fx.slash(p.x, p.y - 20, d, 2, PINK, 26); }
+      this.face = -d; for (let i = 0; i < 20; i++) { this.vx = 0; this.forcePose = ['a2', 2]; yield; } this.forcePose = null; this.busy = 0;
     }
-    * breaths(p, n) {
+    * breaths(p, n, sl) {
       this.busy = 1; if (!this.t2) { this.t2 = 1; fx.text(clamp(this.x, this.stg.X(400), this.stg.X(760)), this.y - 56, W('Three Breaths: S, S, then jump', '三息：S，S，然后跳'), PHI); }
-      for (let i = 0; i < n; i++) { this.face2(p); const d = this.face, big = i === 2, an = ['a1', 'a2', 'a4'][i]; this.vx = 0; this.tele = big ? 20 : 12; this.forcePose = [an, 0]; yield* waitN(big ? 20 : 12); this.forcePose = [an, 1]; sfx(big ? 'heavy' : 'swing'); this.cres.push({ x: this.x + d * 12, vx: d * (big ? 4.4 : 5.2), big, n: 0 }); yield* waitN(12); }
-      this.forcePose = null; yield* waitN(14); this.busy = 0;
+      for (let i = 0; i < n; i++) { this.face2(p); const d = this.face, big = i === 2, an = ['a1', 'a2', 'a4'][i]; this.vx = 0; const wt = Math.round((big ? 24 : 16) * (sl || 1)); this.tele = wt; this.forcePose = [an, 0]; yield* waitN(wt); this.forcePose = [an, 1]; sfx(big ? 'heavy' : 'swing'); this.cres.push({ x: this.x + d * 12, vx: d * (big ? 4.4 : 5.2), big, n: 0 }); yield* waitN(12); }
+      this.forcePose = null; for (let i = 0; i < 70 && this.cres.length; i++) yield; this.busy = 0;
     }
     * leaf(p) {
-      this.busy = 1; this.face2(p); this.vx = 0; this.tele = 14; this.forcePose = ['launcher', 0]; yield* waitN(14); this.forcePose = ['launcher', 1]; sfx('swing'); fx.slash(this.x + this.face * 10, this.y - 28, this.face, 3, PINK, 30);
-      const hs = new Set(); for (let i = 0; i < 5; i++) { this.strike(40, 40, 8, hs, { kx: 1, ky: -7.6 }); yield; } yield* this.hop(this.x, this.y, 34, 24); this.forcePose = null; this.busy = 0;
+      this.busy = 1; this.face2(p); this.vx = 0; this.tele = 24; this.forcePose = ['launcher', 0]; yield* waitN(24); this.forcePose = ['launcher', 1]; sfx('swing'); fx.slash(this.x + this.face * 10, this.y - 28, this.face, 3, PINK, 30);
+      const hs = new Set(); for (let i = 0; i < 5; i++) { this.vx = this.face * 0.6; this.strike(40, 40, T.run.st.cut, hs, { kx: 1, ky: -7.6 }); yield; } yield* this.hop(this.x, this.y, 34, 24); this.forcePose = null; this.busy = 0;
     }
     * low(p) {   // the sheath along the floor
-      this.busy = 1; this.face2(p); this.vx = 0; this.tele = 14; this.forcePose = ['sweep', 0]; yield* waitN(14); this.forcePose = ['sweep', 1]; sfx('swing'); fx.slash(this.x + this.face * 14, this.y - 6, this.face, 1, PINK, 30);
-      const hs = new Set(); for (let i = 0; i < 5; i++) { if (G.player.y > this.y - 12) this.strike(46, 12, 7, hs, { kx: 2 }); yield; } this.forcePose = ['sweep', 2]; yield* waitN(12); this.forcePose = null; this.busy = 0;
+      this.busy = 1; this.face2(p); this.vx = 0; this.tele = 22; this.forcePose = ['sweep', 0]; yield* waitN(22); this.forcePose = ['sweep', 1]; sfx('swing'); fx.slash(this.x + this.face * 14, this.y - 6, this.face, 1, PINK, 30);
+      const hs = new Set(); for (let i = 0; i < 5; i++) { if (G.player.y > this.y - 12) this.strike(46, 12, T.run.st.cut, hs, { kx: 2 }); yield; } this.forcePose = ['sweep', 2]; yield* waitN(12); this.forcePose = null; this.busy = 0;
+    }
+    // after a stroke that did not reach Kael
+    * dodged(p) {   // the duel: he throws, and it goes anywhere but into Sen
+      const s = T.run.st; s.got++; s.ans = 1; sfx('blip'); yield* this.still(26);
+    }
+    * open(p) {   // the spar: a moment without the sheath in the way
+      const s = T.run.st; this.busy = 1; this.inHit = 0; this.poked = 0; this.openN = 96 + s.falls * 20; if (s.tips < 9 && s.gave < 2) { s.tips = 9; fx.text(this.x, this.y - 54, W('he missed: now, your fists', '他打空了：现在，用拳头'), GOLD); }
+      while (this.openN > 0 && this.inHit < 3) { this.openN--; this.vx = 0; this.forcePose = ['a4', 2]; yield; } this.openN = 0; this.busy = 0;
+      if (this.inHit < 3) { this.forcePose = null; return; }
+      s.gave++; this.hp = Math.max(1, Math.round(this.hpMax * (1 - s.gave / STEPS))); sfx('heavy'); fx.shake(3, 8); this.face2(p); const d = this.x - this.face * 46 < this.lo + 4 || this.x - this.face * 46 > this.hi - 4 ? this.face : -this.face;
+      fx.text(this.x, this.y - 54, W('he gives ground: ', '他退了一步：') + s.gave + ' / ' + STEPS, GOLD); for (let i = 0; i < 16; i++) { this.vx = d * 2.9; this.invuln = 2; this.forcePose = ['guard', 0]; if (i % 5 === 0) fx.dust(this.x, this.y, 3, -d); yield; } this.vx = 0; this.forcePose = null;
     }
     * plan(z, p) {
-      if (this.mode === 'one') { for (let i = 0; i < 260; i++) { this.vx = 0; this.face2(p); this.forcePose = ['guard', 0]; yield; } this.forcePose = null; }
+      const s = T.run.st, slow = () => 1 + s.falls * 0.3;
+      if (this.mode === 'one') {
+        for (; ;) {   // still, for as long as it takes; then the line. A point thrown too soon makes him begin again
+          for (let i = 0, n = 64 + Math.floor(Math.random() * 46) + (s.t < 90 ? 100 : 0); i < n; i++) { if (s.soon) { s.soon = 0; i = Math.min(i, 0); } this.vx = 0; if (!thrown(p)) this.face2(p); this.forcePose = ['guard', 0]; yield; }
+          this.win = 1; sfx('tele'); yield* this.iai(p, 46 + Math.min(4, s.fails) * 10, () => { if (!(s.good && thrown(p))) return false; p.invuln = Math.max(p.invuln, 6); return true; }); this.win = 0; s.fails++; s.late = 1;
+        }
+      }
+      yield* this.still(this.mode === 'duel' ? 60 : 40);
+      const SEQ = this.mode === 'duel' ? ['iai', 'br2', 'iai', 'leaf', 'br3', 'iai2', 'leaf', 'iai2'] : ['low', 'br2', 'iai', 'low', 'br3', 'iai2'];
       for (; ;) {
-        this.vx = 0; this.forcePose = null; this.busy = 0; this.face2(p); yield* this.still(this.mode === 'duel' ? 44 : 30); const d = Math.abs(p.x - this.x), n = ++this.mv;
-        if (d < 50 && n % 2) yield* (this.mode === 'duel' ? this.leaf(p) : this.low(p));
-        else if (totem(z) || n % 3 === 0) yield* this.iai(p);
-        else if (d > 90) yield* this.breaths(p, this.mode === 'duel' ? 3 : 2);
-        else yield* this.iai(p);
-        this.face2(p); yield* waitN(18);
+        this.vx = 0; this.forcePose = null; this.busy = 0; this.face2(p); while (s.down > 0) { this.vx = 0; yield; }
+        const k = this.mode === 'duel' ? SEQ[Math.min(NEED - 1, s.got)] : this.poked > 2 ? 'low' : SEQ[this.mv++ % SEQ.length], c0 = s.cuts, tell = Math.round((this.mode === 'duel' && s.got < 3 ? 46 : 38) * slow()); this.poked = 0;
+        if (k === 'leaf' || k === 'low') yield* this.near(p, 40, 70);
+        if (k === 'leaf') yield* this.leaf(p); else if (k === 'low') yield* this.low(p); else if (k[0] === 'b') yield* this.breaths(p, +k[2], slow());
+        else { yield* this.iai(p, tell); if (k === 'iai2' && s.cuts === c0) yield* this.iai(p, Math.round(30 * slow())); }
+        yield* waitN(4); if (s.cuts === c0 && !(s.down > 0)) { if (this.mode === 'duel') yield* this.dodged(p); else yield* this.open(p); }
+        for (let i = 0, n = this.mode === 'duel' ? 34 : 30; i < n && this.poked < 4; i++) { this.vx = 0; this.face2(p); yield; }
       }
     }
   }
 
+  const thrown = p => (p._kPierce && !p._kPierce.gone && p.state === 'cast' ? p._kPierce : null);   // a Storm Pierce under way (one cut off by a scene leaves its mark on him)
   const begin = mode => function (z) {
-    const st = C.stage(z, 'grove'), s = T.run.st, p = G.player, kx = mode === 'duel' ? 470 : mode === 'spar' ? 468 : 528; X3.clear(z); C.full(); p.invuln = 40; st.lo = st.X(mode === 'duel' ? 350 : 424); st.hi = st.X(802);
-    Object.assign(s, { st, t: 0, mode, hit: {}, marks: [], prev: '', k: 0, traded: 0, shower: 0, done: 0, again: 0, petal: { x: st.X(mode === 'duel' ? TREE + 34 : 566), y: st.g - (mode === 'one' ? 96 : 150), y0: st.g - (mode === 'one' ? 96 : 150), t: 0 } });
+    const st = C.stage(z, 'grove'), s = T.run.st, p = G.player, kx = mode === 'duel' ? 470 : mode === 'spar' ? 468 : 528; X3.clear(z); C.full(); p.invuln = 40; p._kPierce = null; st.lo = st.X(mode === 'duel' ? 350 : 424); st.hi = st.X(802);
+    Object.assign(s, { st, t: 0, mode, hit: {}, marks: [], prev: '', k: 0, traded: 0, shower: 0, done: 0, again: 0, got: 0, gave: 0, cuts: 0, falls: 0, fails: 0, early: 0, down: 0, ans: 0, tips: 0, good: 0, soon: 0, hp0: G.state.hp, cut: Math.max(8, Math.round(p.hpMax() * 0.11)), petal: { x: st.X(mode === 'duel' ? TREE + 34 : 566), y: st.g - (mode === 'one' ? 96 : 150), y0: st.g - (mode === 'one' ? 96 : 150), t: 0 } });
     C.place(st, kx, 1); C.check(st, kx); X6.voice(st); SW.audio.music('boss');
     if (mode !== 'duel') { X4.behind(st, X4.stand(st, 'ferra', 352, {})); X4.behind(st, X4.stand(st, 'rook', 380, {})); X4.behind(st, X4.stand(st, 'fenn', 406, { pose: 'cross' })); }
     const b = z.add(Sen.at(st, st.X(mode === 'duel' ? 594 : mode === 'spar' ? 566 : 640), mode)); b.face = -1; G.boss = b; s.boss = b;
@@ -156,30 +186,44 @@
       if (s.shower > 0) for (let i = 0; i < 26; i++) { const x = st.X(TREE - 56 + (i * 37) % 120) - cam.x, y = st.g - 120 + ((i * 29 + (50 - s.shower) * (2 + i % 3)) % 118) - cam.y; R(c, i % 3 ? '#f6a8c4' : PHI, Math.round(x + Math.sin(t * 0.1 + i) * 3), Math.round(y), 2, 2); }
       // what the lightning has hit
       if (mode === 'duel' && !b.over) { const got = LIST.filter(k => s.hit[k]).map(k => W(NAME[k][0], NAME[k][1])), txt = W('Your lightning hit: ', '你的雷打中了：') + (got.length ? got.join(W(', ', '、')) : W('nothing yet', '还没有')) + W('.   Sen: 0', '。  森恩：0'), w = SW.textW(txt) + 12; c.globalAlpha = 0.75; R(c, '#05060c', 240 - (w >> 1), 206, w, 13); c.globalAlpha = 1; SW.text(c, txt, 240, 209, got.length ? GOLD : '#c8c8d0', { align: 'center', raw: true }); }
-      if (mode === 'one' && !b.over && !p.dead && s.t > 80 && (t >> 4) % 3) { const k = 'W + U', w = SW.textW(k) + 6, PX = Math.round(p.x - cam.x), PY = Math.round(p.y - cam.y); R(c, '#05060c', PX - (w >> 1), PY - 62, w, 11); SW.text(c, k, PX, PY - 60, GOLD, { align: 'center', raw: true }); }
+      if (mode !== 'one' && !b.over) {   // how far: a petal for each stroke dodged, a step for each of his
+        const n = mode === 'duel' ? NEED : STEPS, k = mode === 'duel' ? s.got : s.gave, w = n * 9 + 5; c.globalAlpha = 0.75; R(c, '#05060c', 240 - (w >> 1), 220, w, 11); c.globalAlpha = 1;
+        for (let i = 0; i < n; i++) { const x = 240 - (w >> 1) + 5 + i * 9; R(c, i < k ? '#b44a74' : '#2a2430', x - 1, 224, 6, 4); R(c, i < k ? '#f6a8c4' : '#4a3a48', x, 223, 4, 4); if (i < k) R(c, PHI, x + 1, 223, 1, 1); } }
+      if (b.win > 0 && !b.over) { const x = Math.round(b.x - cam.x), y = Math.round(b.y - cam.y) - 20, r = 12 + Math.max(0, b.tele) * 0.6; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; R(c, i % 2 ? GOLD : '#ffffff', Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); } }
     } });
-    if (mode === 'duel') G.toast(W('Hit him once, before the petal lands', '花落地之前，打中他一次'), GOLD);
-    else if (mode === 'spar') G.toast(W('The old rule: before the petal falls. Fists first', '老规矩：花落之前。先用拳头'), GOLD);
-    else { G.state.energy = Math.max(G.state.energy, 120); G.toast(W('All of it, into one point: W + U, Storm Pierce', '全部，放进一个尖里：W + U，雷穿'), GOLD); }
+    if (mode === 'duel') G.toast(W('Only dodge. Do not hit', '只管躲，不要还手'), GOLD);
+    else if (mode === 'spar') G.toast(W('He misses, then J', '等他打空，再按 J'), GOLD);
+    else { G.state.energy = Math.max(G.state.energy, 120); G.toast(W('His line of light: W + U', '光线一亮：W + U'), GOLD); }
   };
   const tick = function (z) {
     const s = T.run.st, st = s.st, p = G.player, b = s.boss; if (!st || !b) return; s.t++; const q = s.petal, S = G.state; q.t++; if (s.shower > 0) s.shower--;
     if (q.cut) { q.cut += 0.25; if (q.y < st.g - 3) q.y += 0.3; }
     else if (q.end) { q.x += (q.tx - q.x) * 0.04; q.y += (q.ty - q.y) * 0.035; }
-    else { const T0 = s.mode === 'duel' ? 1500 : s.mode === 'spar' ? 1700 : 620; q.y = Math.min(st.g - 3, q.y0 + (st.g - 3 - q.y0) * Math.min(1, (s.t - s.again) / T0)); }
+    else { const T0 = 900, k = s.mode === 'duel' ? s.got / NEED * 0.8 : s.mode === 'spar' ? s.gave / STEPS * 0.55 : Math.min(1, (s.t - s.again) / T0), to = q.y0 + (st.g - 3 - q.y0) * k; q.y += clamp(to - q.y, -0.6, 0.6); }
     if (b.over) return;
-    S.hp = Math.max(S.hp, s.mode === 'duel' ? 14 : 22);
+    // a cut is a cut: what a raised guard lets through does not count
+    if (S.hp < s.hp0 - 3.5) s.cuts++; s.hp0 = S.hp;
+    const low = s.mode === 'duel' ? 14 : 22;
+    if (s.mode !== 'one' && S.hp <= low && !(s.down > 0)) { s.down = 96; s.falls++; if (s.mode === 'spar') s.gave = Math.max(0, s.gave - 1); b.cres.length = 0; }
+    S.hp = Math.max(S.hp, low); s.hp0 = S.hp;
+    if (s.down > 0) {   // on one knee; he waits. Then up again
+      if (s.falls >= 3) { if (s.mode === 'duel') b.lose(p); else b.storm(p); return; }
+      s.down--; p.vx = 0; p.invuln = Math.max(p.invuln, 40); if (p.onGround) p.state = 'idle'; X4.pose(p, s.down > 24 ? 'kneel' : 'kneelup'); if (s.down === 80) b.say('On your feet.', '站起来。', 80); if (s.down < 70) S.hp = Math.min(p.hpMax(), S.hp + p.hpMax() * 0.012); s.hp0 = S.hp; return;
+    }
+    if (s.ans && p.onGround && !/hurt|down/.test(p.state)) { s.ans = 0; s.arm = 12; p.face = b.x >= p.x ? 1 : -1; wild(LIST[(s.got - 1) % 4]); fx.shake(2, 6); }
+    if (s.arm > 0) { s.arm--; if (/idle|run/.test(p.state)) X4.pose(p, 'cast', 1); }
     // lightning thrown goes everywhere but into him
     if (p.state !== s.prev) { if ((p.state === 'cast' || p.state === 'rush') && !p._kPierce) { wild(LIST[s.k++ % 4]); if (s.mode !== 'duel' && s.k <= 2) b.say('Scattered.', '散了。', 60); } s.prev = p.state; }
-    if (s.mode === 'duel') {
-      if (s.t === 700 && LIST.some(k => !s.hit[k])) { LIST.forEach(k => wild(k)); fx.shake(6, 16); fx.text(p.x, p.y - 56, W('everywhere but into him', '到处都是，就是没打中他'), GOLD); }
-      if (s.t >= 1500 || (S.hp <= 15 && s.t > 420)) b.lose(p);
-    } else if (s.mode === 'spar') {
-      if ((s.traded >= 16 && s.t > 780) || s.t > 1500 || (S.hp <= 23 && s.t > 300)) b.storm(p);
-    } else {
+    if (s.mode === 'duel') { if ((s.got >= NEED && !s.ans && !(s.arm > 0)) || s.t > 5400) { LIST.forEach(k => { if (!s.hit[k]) wild(k); }); b.lose(p); } }
+    else if (s.mode === 'spar') { if (s.gave >= STEPS || s.t > 6000) b.storm(p); }
+    else {
       if (s.t < 80) { p.vx = 0; p.x = st.X(528); if (p.onGround) p.state = 'idle'; X4.pose(p, s.t < 44 ? 'kneel' : 'kneelup'); if (p.cd) p.cd.wu = 20; if (s.t === 40) b.say('...', '……', 50); return; }   // he gets up off his knee
-      S.energy = Math.max(S.energy, 60); if (p.cd && !p._kPierce) p.cd.wu = 0;
-      if (q.y >= st.g - 4 && !q.cut) { s.again = s.t; q.y = q.y0; b.say('Again.', '再来。', 70); fx.text(st.X(566), st.g - 70, W('before the petal falls', '花落之前'), PHI); }
+      S.energy = Math.max(S.energy, 60); if (p.cd && p.cd.wu > 40) p.cd.wu = 40;
+      const m = thrown(p);   // thrown while the line is there: that is the one. Before it: he steps aside
+      if (m && m !== s.kp) { s.good = b.win > 0 || s.fails >= 6 || s.early >= 16 ? 1 : 0; if (!s.good) { s.soon = 1; s.early++; fx.text(b.x, b.y - 52, W('too soon: wait for his line', '早了：等他的光线'), PHI); } } s.kp = m;
+      if (s.t > 5400 && b.win > 0 && p.onGround) { p.face = b.x >= p.x ? 1 : -1; if (Math.abs(b.x - p.x) > 120) p.x = b.x - p.face * 90; b.through(p); return; }   // a minute and a half: his hand does it by itself
+      if (s.late) { s.late = 0; if (s.fails < 4) fx.text(p.x, p.y - 56, W('W + U while the line is there', '光线亮着的时候，按 W + U'), GOLD); }
+      if (s.t - s.again > 900 && !q.cut) { s.again = s.t; q.y = q.y0; b.say('Again.', '再来。', 70); fx.text(st.X(566), st.g - 70, W('before the petal falls', '花落之前'), PHI); }
     }
   };
   T.KINDS.sen = { start: begin('duel'), tick };

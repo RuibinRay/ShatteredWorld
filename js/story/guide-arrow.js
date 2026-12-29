@@ -36,7 +36,7 @@
     'Keep hitting her': 'Sigue pegándole', 'Stay here': 'Quédate aquí', 'Get in front of Coda': 'Ponte delante de Coda', 'Up the stair': 'Sube la escalera',
     'Jump at the ribs': 'Salta a las costillas', 'Hold: block it': 'Mantén: bloquea', 'Hit back': 'Devuelve el golpe', 'Jump the thrust': 'Salta la estocada',
     'Totem: it drinks the marks': 'Tótem: absorbe las marcas', 'Let go': 'Suéltate', 'Hit her: the storm builds': 'Pégale: la tormenta crece', 'Over the rubble': 'Pasa los escombros',
-    'Go to the light': 'Ve hacia la luz',  'Hit him, just once': 'Dale, solo una vez', 'Jump and break it': 'Salta y rómpelo',
+    'Go to the light': 'Ve hacia la luz', 'Let him strike, and dodge': 'Deja que ataque y esquiva', 'Not yet': 'Aún no', 'Now: your fists': 'Ahora: los puños', 'Let him swing first': 'Deja que ataque primero', 'Closer': 'Más cerca', 'Face him': 'Mírale de frente', 'Wait for his line of light': 'Espera su línea de luz', 'Jump and break it': 'Salta y rómpelo',
     'Break the ice': 'Rompe el hielo', 'Let it come, then J': 'Déjalo llegar, luego J', 'Let it come, then K J': 'Déjalo llegar, luego K J', 'Stand in front of the boy': 'Ponte delante del niño', 'Plant the totem': 'Planta el tótem',
     'Get close to him': 'Acércate a él', 'Jump the bull': 'Salta el toro', 'Out of the mud': 'Sal del barro', 'Breaker Rush: meet her': 'Embestida: ve a por ella',
     'Break the wall': 'Rompe el muro', 'Now: Storm Pierce': 'Ahora: Estocada de Tormenta', 'As he comes: Storm Pierce': 'Cuando venga: Estocada de Tormenta',
@@ -275,11 +275,13 @@
   };
 
   // ================================================================ chapter 7: under the sakura
-  // Three Breaths: S, S, then jump. And the draw out of the stillness, along the line of light
-  function petals(b) { const c = b.cres.find(q => (P.x - q.x) * q.vx > 0 && Math.abs(P.x - q.x) < Math.abs(q.vx) * 24 + 12); return !P.onGround ? null : c ? (c.big ? jump() : block()) : b.line ? block() : null; }
-  F.sen = (s, b) => petals(b) || over(b, 'J', 'Hit him, just once', '打中他，一次就好');
-  F.spar = (s, b) => petals(b) || over(b, 'J', 'Use your fists', '用拳头打');
-  F.spar2 = (s, b) => (s.t < 80 ? null : pierce(b));
+  // Three Breaths: S, S, then jump. The draw out of the stillness is jumped as the line of light goes out
+  function petals(b) { const c = b.cres.find(q => (P.x - q.x) * q.vx > 0 && Math.abs(P.x - q.x) < Math.abs(q.vx) * 24 + 12); return !P.onGround ? null : c ? (c.big ? jump() : block()) : b.line ? (b.tele > 25 ? me('', 'Not yet', '再等等') : jump()) : null; }
+  // The first time there is nothing to hit: his stroke is let past. The second time he is hit after it. The third time once,
+  // with the storm, while his line of light is there
+  F.sen = (s, b) => (s.down > 0 ? null : petals(b) || over(b, '', 'Let him strike, and dodge', '等他出刀，躲开'));
+  F.spar = (s, b) => (s.down > 0 ? null : petals(b) || (b.openN > 0 ? over(b, 'J', 'Now: your fists', '就是现在：用拳头', NOW) : over(b, '', 'Let him swing first', '让他先出手')));
+  F.spar2 = (s, b) => { if (s.t < 80 || P._kPierce) return null; const d = Math.abs(b.x - P.x), f = Math.sign(b.x - P.x) === P.face; if (d > 150) return over(b, '', 'Closer', '近一点'); if (!f) return me(b.x > P.x ? 'D' : 'A', 'Face him', '面向他'); return b.win > 0 && b.line ? over(b, 'W + U', 'Now: Storm Pierce', '就是现在：雷穿', NOW) : over(b, '', 'Wait for his line of light', '等他的光线'); };
 
   // ================================================================ chapter 8: the boy at the rail
   // Right in front of the boy nothing gets past him: the ice comes down there, onto his fist or onto his body.
@@ -542,7 +544,7 @@
     // from the set to the picture, as the director's render does it
     const cam = S.cam, set = S.set, z = Math.max(set.minZ || 1, cam.z), vw = z < 1 ? Math.ceil(SW.W / z) : SW.W, vh = z < 1 ? Math.ceil(SW.H / z) : SW.H, zz = Math.max(1, z), cw = vw / zz, ch = vh / zz;
     const wx = clamp(cam.x - vw / 2, 0, Math.max(0, set.w - vw)), wy = clamp(cam.y - vh / 2, Math.min(0, set.h - vh), Math.max(0, set.h - vh) + (set.over || 0));
-    const k = S.who('kael') || { x: -999, y: 0 }, u = 1920 / cw, X = (k.x - wx - clamp(cam.x - wx - cw / 2, 0, vw - cw)) * u, Yf = (k.y - wy - clamp(cam.y - wy - ch / 2, 0, vh - ch)) * u, top = Yf - 36 * u;   // his feet, and the top of his hair
+    const k = S.job7 || S.who('kael') || { x: -999, y: 0 }, u = 1920 / cw, X = (k.x - wx - clamp(cam.x - wx - cw / 2, 0, vw - cw)) * u, Yf = (k.y - wy - clamp(cam.y - wy - ch / 2, 0, vh - ch)) * u, top = Yf - 36 * u;   // his feet, and the top of his hair
     const N = 6, b = Math.round(Math.abs(Math.sin(tick++ * 0.09)) * 4), put = (dir, x, y, kx, ky) => { SW.guide.film = { dir, x: Math.round(x), y: Math.round(y) }; c.save(); c.globalAlpha = 1; c.imageSmoothingEnabled = false; c.translate(Math.round(x), Math.round(y)); c.scale(N, N); c.drawImage(pic(dir), 0, 0); let a = kx; for (const v of caps) a += cap(c, v, a, ky); c.restore(); };
     const LINE = 232, mid = k => clamp(Yf - k * u, LINE + 8 * N, 940) - 6 * N, off = 15 * u, over = Math.min(top, 940) - (17 + b) * N;
     if (X < 40 || X > 1880 || Yf < 260 || top > 990) {                                                  // he is not in this picture

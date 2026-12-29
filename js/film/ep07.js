@@ -331,8 +331,9 @@
     yield* S.close(24);
   });
 
-  // ---- training: four days under the tree
-  MV.scene('e7_e_train', function* (S) {
+  // ---- training under the tree, in three scenes: day one, day four, days seven and nine. In story mode days two and six are
+  // played between them (js/story/ch07-train.js)
+  MV.scene('e7_e1_post', function* (S) {
     S.open('metro', { fade: 24 }); S.bounds(300, 860); S.music('montage'); let g = S.gy(TREE); S.tint('#1a0a2a', 0.06, 1);
     const set = grove(S); shaft(S);
     const kael = S.add('kael', { x: 664, face: 1 }), sen = S.add('sen', { x: 610, face: 1, pose: 'cross' });
@@ -361,11 +362,17 @@
     S.shot(sen, 3.6, 0, 8); S.emote(sen, '...', 30); yield 30;
     S.cut([sen, kael], { zmax: 2.5 });
     yield* say(S, sen, '再来。', { pose: 'cross', push: 0 });
-    yield S.fade(1, 20); yield 6;
+    yield* S.close(20);
+  });
+  MV.scene('e7_e2_count', function* (S) {
+    S.open('metro', { fade: 24 }); S.bounds(300, 860); S.music('montage'); const g = S.gy(TREE); S.tint('#1a0a2a', 0.06, 1);
+    const set = grove(S); shaft(S);
+    const kael = S.add('kael', { x: 664, face: 1 }), sen = S.add('sen', { x: 610, face: 1, pose: 'cross' });
+    const rook = S.add('rook', { x: 474, face: 1, pose: 'sit', hidden: true }), fenn = S.add('fenn', { x: 444, face: 1, pose: 'cross', hidden: true });
     // day four: breathing, counting; the brothers have money on it
     S.pose(kael, 'sit'); kael.x = 566; kael.face = 1; sen.x = 664; sen.face = -1; S.pose(sen, 'sit'); rook.hidden = false; fenn.hidden = false;
     // each sitter on a low stone
-    const stK = seat(S, kael), stS = seat(S, sen), stR = seat(S, rook);
+    [kael, sen, rook].forEach(a => seat(S, a));
     S.frame([kael, sen], { frames: 0, zmax: 2.6, margin: 24 }); S.place('樱树下', '第四天', 160); yield S.fade(0, 20);
     yield 30;
     yield* say(S, sen, '吸气。', { pose: 'sit', keep: true, cps: 8 });
@@ -386,10 +393,15 @@
     yield* say(S, fenn, '赢了。', { pose: 'cross', cps: 8 });
     S.cut([fenn, rook], { zmax: 2.7, margin: 30 });
     yield* say(S, rook, '我们输了。全体。', { pose: 'sit', keep: true });
-    yield S.fade(1, 20); yield 6;
+    yield* S.close(20);
+  });
+  MV.scene('e7_e3_point', function* (S) {
+    S.open('metro', { fade: 24 }); S.bounds(300, 860); S.music('montage'); const g = S.gy(TREE); S.tint('#1a0a2a', 0.06, 1);
+    const set = grove(S); shaft(S);
+    const kael = S.add('kael', { x: 664, face: 1 }), sen = S.add('sen', { x: 610, face: 1, pose: 'cross' });
+    const rook = S.add('rook', { x: 474, face: 1, pose: 'sit', hidden: true }), fenn = S.add('fenn', { x: 444, face: 1, pose: 'cross', hidden: true });
     // day seven: one point
-    kael.x = 586; kael.face = 1; S.pose(kael, 'idle'); sen.x = 664; sen.face = -1; S.pose(sen, 'idle'); rook.x = 426; S.pose(rook, 'sit'); fenn.x = 396;
-    stK.hidden = true; stS.hidden = true; stR.x = rook.x - rook.face * 3;
+    kael.x = 586; kael.face = 1; S.pose(kael, 'idle'); sen.x = 664; sen.face = -1; S.pose(sen, 'idle'); rook.x = 426; S.pose(rook, 'sit'); fenn.x = 396; rook.hidden = false; fenn.hidden = false; const stR = seat(S, rook);
     S.frame([kael, sen], { frames: 0, zmax: 2.4 }); S.place('樱树下', '第七天', 160); yield S.fade(0, 20);
     const p = petal(S, 620, g - 60); p.vy = 0.32; S.camTo(S.cam.x, S.cam.y, 2.7, 140, 'lin');
     while (p.y < g - 24) yield 1;
@@ -533,6 +545,7 @@
     S.music('battle'); S.pose(t2, 'guard'); S.pose(t1, 'guard'); S.pose(enf, 'guard');
     S.fork(function* () { while (enf.x > 102) yield 1; flag.hidden = true; fx.debris(flag.x, g - 30, '#e0b84a', 8); fx.spark(flag.x, g - 40, '#ffd98a', 8, 2); S.sfx('heavy'); });
     // 1. the brawler at her elbow: parried and thrown with the cleaver
+    yield* MV.ep7.parry(S, nami, t2);   // (played, as Nami: J when he swings)
     yield* S.fight(nami, [t2], { zmax: 2.7, pause: 8 });
     // the two at the end of the queue
     S.cut([kael, sen], { zmax: 2.8, margin: 26 }); kael.face = -1; sen.face = -1; S.pose(kael, 'shock');
@@ -542,7 +555,7 @@
     yield* S.say(sen, '帮他们？', { shot: false, cps: 11, hold: -20 });
     // 2. the thug charges from the tap; she answers with the water: a wave along the floor sweeps him back to it
     nami.face = -1; S.frame([t1, nami], { frames: 0, zmax: 2.4, margin: 30 }); S.emote(t1, 'anger', 30); yield 10;
-    yield* S.walk(t1, 234, 2.6, 'run');
+    yield* MV.ep7.wave(S, nami, t1);   // (played: U when he is close)
     S.pose(t1, 'a1', 0); S.pose(nami, 'cast', 0); S.aura(nami, SEA, 24); S.sfx('charge'); yield 10;
     S.pose(nami, 'cast', 1); S.sfx('swing');
     for (let i = 0; i < 6; i++) { const x = nami.x - 16 - i * ((nami.x - t1.x - 12) / 6); fx.slash(x, g - 6 - (i % 2) * 6, -1, 1 + (i % 3), SEA, 22 + i * 2); fx.spark(x, g - 4, '#bfefff', 6, 2.2); if (i % 2 === 0) fx.dust(x, g, 2, -1); yield 3; }
@@ -556,7 +569,7 @@
     S.frame([at(188, g), at(234, g)], { frames: 50, zmax: 2.5, ease: 'io' });
     while (enf.pose === 'walk' || nami.pose === 'walk') yield 1;
     nami.face = -1; S.pose(nami, 'guard'); yield 6;
-    yield* trade(S, nami, enf, 4, { gap: 22, mid: 211, back: 22, endA: 'guard', endB: 'guard' });
+    yield* MV.ep7.blows(S, nami, enf);   // (played: J for her blows, S for his)
     S.frame([nami, enf], { frames: 16, zmax: 2.6 }); yield 18;
     yield* S.fight(nami, [enf], { finisher: 'heavy', zmax: 2.7, start: 2, line: false });
     // the line on both of them: she stands over the man who sold the water
@@ -707,6 +720,7 @@
   // what the played parts use; the jobs inside the scenes are written in js/story/ch07-stage.js
   const wait = function* () { yield 10; };
   MV.ep7 = Object.assign(MV.ep7 || {}, { creep: function* () { }, aim: wait, help: wait, look: wait,
+    parry: function* () { }, wave: function* (S, nami, t1) { yield* S.walk(t1, 234, 2.6, 'run'); }, blows: function* (S, nami, enf) { yield* trade(S, nami, enf, 4, { gap: 22, mid: 211, back: 22, endA: 'guard', endB: 'guard' }); },
     hold: function* (S, kael, sen) { yield 70; S.shot(sen, 3.6, 0, -2); yield 50; S.shot(kael, 3.8, 0, 2); yield 30; },
     gather: function* (S, kael, h, n) { if (n === 1) { S.tween(h, { k: 1.8 }, 90, 'in'); S.fork(function* () { yield 40; kael.tremble = 1; }); yield 95; } else { S.tween(h, { k: 1.1 }, 70, 'out'); yield 110; } } },
     { grove, shaft, petal, hand, glass, TREE, PINK, GOLD });
