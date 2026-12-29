@@ -15,13 +15,14 @@
     dummy: 0, endless: true, showMoves: true, paused: false, pRow: 0, pPage: null, pWho: 0, diff2: 1, speed: 0, tsize: 0, entry: 0, tskip: 0, tourBots: false, tour: null, fmt: 0, team: [[], []], ti: [0, 0], oRow: 0, oCol: 0, oMark: null };
   // Bot vs Bot: nobody plays, two bots fight each other (each with its own level); Esc > Speed runs it faster
   const MODES = [['pvb', 'Player vs Bot'], ['pvp', 'Player vs Player'], ['bvb', 'Bot vs Bot'], ['tour', 'Tournament'], ['arcade', 'Arcade'], ['surv', 'Survival'], ['train', 'Training'], ['rival', 'Rival Duel']];
-  // Tournament: a knockout bracket of 8, 16, 32, 64 or every open hero, 1 vs 1, best of three. The draw is random every
+  // Tournament: a knockout bracket of 8, 16, 32, 64 or every open hero (up to 128 places), 1 vs 1, best of three. The draw is random every
   // time: who enters (when there are more open heroes than places), where each one is placed, and which matches get the
   // byes when there are fewer heroes than places (spread over the whole bracket, never stacked in one half).
   // Entry "Play": you pick a hero and play your own matches against the bots; "Watch": bots only. Every other match is
   // bot against bot at the menu's bot level, watched at the chosen speed, or settled at once with "Bot matches: Skip".
   const TSIZE = [['8 heroes', 8], ['16 heroes', 16], ['32 heroes', 32], ['64 heroes', 64], ['All heroes', 0]], ENTRY = ['Play', 'Watch'], TSKIP = ['Watch', 'Skip'];
-  if (SW.i18n && SW.i18n.add) { SW.i18n.add('es', { '32 heroes': '32 héroes', '64 heroes': '64 héroes', Legend: 'Leyenda', 'Speed: Slow': 'Velocidad: Lenta' }); SW.i18n.add('zh', { '32 heroes': '32 名英雄', '64 heroes': '64 名英雄', Legend: '传奇', 'Speed: Slow': '速度：慢速' }); }
+  if (SW.i18n && SW.i18n.add) { SW.i18n.add('es', { '32 heroes': '32 héroes', '64 heroes': '64 héroes', Legend: 'Leyenda', 'Speed: Slow': 'Velocidad: Lenta', '128 heroes': '128 héroes', 'ROUND OF 128': 'RONDA DE 128', 'Byes to the round of 64:': 'Pasan directo a la ronda de 64:', 'U: page': 'U: página' });
+    SW.i18n.add('zh', { '32 heroes': '32 名英雄', '64 heroes': '64 名英雄', Legend: '传奇', 'Speed: Slow': '速度：慢速', '128 heroes': '128 名英雄', 'ROUND OF 128': '128 强赛', 'Byes to the round of 64:': '轮空直接晋级 64 强：', 'U: page': 'U：翻页' }); }
   // tournament bot levels: all at the Bots level, a random level each, rising round by round (Easy first, Nightmare
   // final), or set by hand for each bot on the bracket before its match
   const TLV = ['Same', 'Mixed', 'Rising', 'Set each'];   // while a duel runs V.mode is 'duel'
@@ -257,10 +258,12 @@
   // every fighter open in Versus, the Convergence included (outside Player vs Bot it fights as a playable fighter, js/vsboss.js)
   const tourOpen = () => D.heroOrder.filter(id => !(SW.lockedVs && SW.lockedVs(id)));
   const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0, x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
+  const TMAX = 128;   // the largest bracket: "All heroes" with more than 64 open
+  V.tourOpen = tourOpen;
   function startTour(meIdx) {
     const me = meIdx === undefined ? null : D.heroOrder[meIdx], want = TSIZE[V.tsize][1];
-    const pool = shuffled(tourOpen().filter(id => id !== me)), n = Math.min(want || 64, pool.length + (me ? 1 : 0));
-    const fit = n <= 8 ? 8 : n <= 16 ? 16 : n <= 32 ? 32 : 64, size = want ? Math.min(want, fit) : fit, ent = shuffled((me ? [me] : []).concat(pool).slice(0, n));
+    const pool = shuffled(tourOpen().filter(id => id !== me)), n = Math.min(want || TMAX, pool.length + (me ? 1 : 0));   // All heroes: every open one, the newer heroes too
+    const fit = n <= 8 ? 8 : n <= 16 ? 16 : n <= 32 ? 32 : n <= 64 ? 64 : TMAX, size = want ? Math.min(want, fit) : fit, ent = shuffled((me ? [me] : []).concat(pool).slice(0, n));
     // byes go to random matches anywhere in the bracket: one per match while that is enough, two only when it has to be
     const half = size / 2, byes = size - ent.length, two = Math.max(0, byes - half), one = byes - two * 2;
     const kinds = shuffled(Array.from({ length: half }, (x, i) => (i < two ? 2 : i < two + one ? 1 : 0))), slots = [];
@@ -651,6 +654,7 @@
     } else if (V.phase === 'bracket') {   // tournament: J plays, watches or settles the next match; Esc leaves the tournament
       V.t++;
       const T = V.tour, cur = T && !T.done ? (T.cur || settle()) : null;   // Set each: A / D the left bot's level, W / S the right one's
+      if (T && T.pages > 1 && I.hit('skill')) { T.page = ((T.page || 0) + 1) % T.pages; SW.audio.sfx('move'); }   // a long round list: U turns its page
       if (cur && (V.tlv || 0) === 3) {
         applyStick(T);   // a match that has just come up takes the levels set before
         const bump = (id, d, s) => { if (!id || id === T.me) return; T.lv[id] = ((T.lv[id] === undefined ? V.diff : T.lv[id]) + DIFF.length + d) % DIFF.length; (T.stick || (T.stick = []))[s] = T.lv[id]; applyStick(T); SW.audio.sfx('move'); };
@@ -837,9 +841,10 @@
     text(ctx, 'TOURNAMENT', W / 2, 4, '#f5c542', { align: 'center', scale: 2 });
     const cur = T.cur || settle();
     let nm = id => (id === null ? 'BYE' : id === undefined ? '' : D.heroes[id].name.toUpperCase());
-    // 64: too many names for one tree, so the first round is a list of its matches, and the tree starts at the last 32
-    const first = T.R[1] ? T.R[1].filter(x => x !== undefined).length : 0, r0 = T.size > 32 ? 1 : 0;
-    if (r0 && first < T.size / 2) { drawRoundList(ctx, T, cur, nm); return; }
+    // 64 and 128: too many names for one tree, so each round above 32 is a list of its matches, and the tree starts at the last 32
+    const r0 = T.size > 32 ? rounds - 5 : 0;
+    T.pages = 1;
+    for (let r = 0; r < r0; r++) { const got = T.R[r + 1] ? T.R[r + 1].filter(x => x !== undefined).length : 0; if (got < (T.size >> r) / 2) { drawRoundList(ctx, T, cur, nm, r); return; } }
     const top = 30, bot = 226, colW = (W / 2 - 34) / (rounds - r0);
     const full = nm, fit = id => { let s = full(id); if (SW.textW(s) <= colW - 6) return s; while (s.length > 3 && SW.textW(s + '.') > colW - 6) s = s.slice(0, -1); return s.trim() + '.'; };   // long names are cut to the column
     nm = fit;
@@ -863,8 +868,8 @@
     // the middle: the champion, or what is next
     if (T.done) {
       const h = D.heroes[T.champ];
-      text(ctx, 'CHAMPION', W / 2, 98, '#f5c542', { align: 'center' });
-      text(ctx, h.name.toUpperCase(), W / 2, 112, h.colorHi, { align: 'center', scale: 2 });
+      text(ctx, 'CHAMPION', W / 2, 92, '#f5c542', { align: 'center' });   // clear of the two finalists' names under it, however long the name
+      text(ctx, h.name.toUpperCase(), W / 2, 105, h.colorHi, { align: 'center', scale: 2 });
       if (T.me) text(ctx, T.champ === T.me ? 'YOU WON THE TOURNAMENT!' : 'Better luck next time.', W / 2, 136, T.champ === T.me ? '#7dffa0' : '#8a92b8', { align: 'center' });
     } else { text(ctx, '?', W / 2, 108, '#5a6078', { align: 'center', scale: 2 }); nextPanel(ctx, T, cur, W / 2, 128, true); }
     if (T.last) {
@@ -897,28 +902,50 @@
     ctx.globalAlpha = 0.85; art.rect(ctx, '#05060c', x0 - 4, y - 4, total + 8, 15); ctx.globalAlpha = 1;
     let cx = x0; parts.forEach(([t, c]) => { text(ctx, t, cx, y, c); cx += tw(t) + 6; });
   }
-  // a 64 bracket's first round: its matches in four columns (byes listed underneath), then the tree takes over
-  function drawRoundList(ctx, T, cur, nm) {
-    const list = T.R[0], next = T.R[1] || [], pairs = [], byes = [];
+  // a 64 or 128 bracket's rounds above 32: the round's matches in three columns (byes listed underneath), then the tree
+  // takes over. More than a screen holds (128: up to 64 matches, or many byes) goes on pages: the page with the next match
+  // shows by itself, U turns it
+  const LIST_ROWS = 11, LIST_BOT = 190;
+  function drawRoundList(ctx, T, cur, nm, r) {
+    r = r || 0;
+    const list = T.R[r], next = T.R[r + 1] || [], pairs = [], byes = [], n = T.size >> r, per = LIST_ROWS * 3;
     for (let m = 0; m < list.length / 2; m++) { const a = list[m * 2], b = list[m * 2 + 1]; if (a && b) pairs.push(m); else if (a || b) byes.push(a || b); }
-    text(ctx, 'ROUND OF 64', W / 2, 22, '#8a92b8', { align: 'center' });
-    { let lx = 8; DIFF.forEach((d, k) => { art.rect(ctx, LV_COL[k], lx, 23, 4, 4); lx += 6; text(ctx, d, lx, 22, LV_COL[k]); lx += SW.textW(SW.i18n ? SW.i18n.tr(d) : d) + 7; }); }   // the colours' key
-    const rows = Math.ceil(pairs.length / 3), colX = [8, 166, 324];
+    // the pages: 33 matches each; the byes follow the last matches when they fit under them, else on pages of their own
+    const pp = Math.max(1, Math.ceil(pairs.length / per)), rowsOn = p => Math.ceil(Math.min(per, pairs.length - p * per) / 3), lastRows = Math.max(0, rowsOn(pp - 1));
+    // the byes' lines, measured as they are drawn (SW.wrap measures a whole text in one font, the lines are drawn each in its own)
+    const lines = []; byes.map(nm).forEach(s => { const k = lines.length - 1, t = k < 0 ? s : lines[k] + '  ' + s; if (k >= 0 && SW.textW(t) <= W - 16) lines[k] = t; else lines.push(s); });
+    const cut = (s, max) => { if (SW.textW(s) <= max) return s; while (s.length > 3 && SW.textW(s + '.') > max) s = s.slice(0, -1); return s.trim() + '.'; };   // a pair too long for its column
+    const roomAt = by => Math.floor((LIST_BOT - 8 - (by + 10)) / 9) + 1;
+    const byUnder = 40 + lastRows * 12, under = lines.length <= roomAt(byUnder), own = roomAt(36);
+    const pages = pp + (lines.length && !under ? Math.ceil(lines.length / own) : 0);
+    const key = cur ? cur.r + ':' + cur.m : 'x';
+    if (T.pkey !== key) { T.pkey = key; const k = cur && cur.r === r ? pairs.indexOf(cur.m) : -1; T.page = k < 0 ? 0 : Math.floor(k / per); }   // a new match: its page
+    T.pages = pages; const page = T.page = Math.min(T.page || 0, pages - 1);
+    let lx = 8; DIFF.forEach((d, k) => { art.rect(ctx, LV_COL[k], lx, 23, 4, 4); lx += 6; text(ctx, d, lx, 22, LV_COL[k]); lx += SW.textW(SW.i18n ? SW.i18n.tr(d) : d) + 7; });   // the colours' key
+    { const t = 'ROUND OF ' + n; text(ctx, t, Math.max(Math.round(W / 2 - SW.textW(t) / 2), lx + 4), 22, '#8a92b8'); }   // in the middle, or right of a long key
+    if (pages > 1) {   // which page, and the key that turns it
+      const tr = t => (SW.i18n ? SW.i18n.tr(t) : t), tp = tr('U: page'), num = (page + 1) + '/' + pages, wn = SW.textW(num);
+      text(ctx, num, W - 8 - wn, 22, '#ffffff'); text(ctx, tp, W - 8 - wn - 6 - SW.textW(tp), 22, '#f5c542');
+    }
+    const colX = [8, 166, 324];
     pairs.forEach((m, k) => {
-      const a = list[m * 2], b = list[m * 2 + 1], w = next[m], x = colX[Math.floor(k / rows)], y = 36 + (k % rows) * 12, live = cur && cur.r === 0 && cur.m === m;
+      if (Math.floor(k / per) !== page) return;
+      const q = k % per, rows = rowsOn(page), a = list[m * 2], b = list[m * 2 + 1], w = next[m], x = colX[Math.floor(q / rows)], y = 36 + (q % rows) * 12, live = cur && cur.r === r && cur.m === m;
       const shade = id => (w !== undefined && w !== id ? '#4a4e66' : live ? '#ffffff' : D.heroes[id].color);
       let cx = x;
       if (live) { text(ctx, '>', cx, y, '#f5c542'); }
       const sq = id => { if (id !== T.me) { art.rect(ctx, '#05060c', cx - 1, y, 6, 6); art.rect(ctx, lvCol(id), cx, y + 1, 4, 4); } cx += 6; };   // its level
-      cx += 7; sq(a); text(ctx, nm(a), cx, y, shade(a)); cx += SW.textW(nm(a)) + 4;
+      let na = nm(a), nb = nm(b); const wa = SW.textW(na), wb = SW.textW(nb), room = 120;
+      if (wa + wb > room) { if (wa > wb) na = cut(na, Math.max(room / 2, room - wb)); else nb = cut(nb, Math.max(room / 2, room - wa)); }
+      cx += 7; sq(a); text(ctx, na, cx, y, shade(a)); cx += SW.textW(na) + 4;
       text(ctx, 'v', cx, y, '#5a6078'); cx += SW.textW('v') + 4;
-      sq(b); text(ctx, nm(b), cx, y, shade(b));
+      sq(b); text(ctx, nb, cx, y, shade(b));
       if (T.me && (a === T.me || b === T.me)) art.rect(ctx, '#22d3ee', x + 7, y + 8, 4, 1);
     });
-    if (byes.length) {
-      const by = 40 + rows * 12;
-      text(ctx, 'Byes to the round of 32:', 8, by, '#8a92b8');
-      SW.wrap(byes.map(nm).join('  '), W - 16).slice(0, 3).forEach((ln, i) => text(ctx, ln, 8, by + 10 + i * 9, '#c8ccd8'));
+    if (lines.length && (under ? page === pp - 1 : page >= pp)) {
+      const by = under ? byUnder : 36, from = under ? 0 : (page - pp) * own;
+      text(ctx, 'Byes to the round of ' + n / 2 + ':', 8, by, '#8a92b8');
+      lines.slice(from, under ? lines.length : from + own).forEach((ln, i) => text(ctx, ln, 8, by + 10 + i * 9, '#c8ccd8'));
     }
     if (T.last) {
       const L = T.last, wn = D.heroes[L.w].name, ln = D.heroes[L.w === L.a ? L.b : L.a].name, s = L.w === L.a ? L.sa + '-' + L.sb : L.sb + '-' + L.sa;
