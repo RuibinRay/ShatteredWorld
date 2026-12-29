@@ -30,12 +30,16 @@
     S.lang = id; save();
     if (id === 'en' || loaded[id]) { apply(id); return; }
     if (loading[id]) return;
-    loading[id] = true; note = '...';
-    const sc = document.createElement('script');
-    sc.src = 'js/lang/' + id + '.js';
-    sc.onload = () => { loading[id] = false; loaded[id] = true; apply(id); };
-    sc.onerror = () => { loading[id] = false; note = 'Translation file missing: js/lang/' + id + '.js'; };
-    document.head.appendChild(sc);
+    note = '...';
+    art.ask('js/lang/' + id + '.js', (url, failed) => {   // a download that fails is asked for again (js/art.js)
+      if (loaded[id]) return;
+      loading[id] = true;
+      const sc = document.createElement('script');
+      sc.src = url;
+      sc.onload = () => { loading[id] = false; loaded[id] = true; apply(id); };
+      sc.onerror = () => { loading[id] = false; if (S.lang === id) note = 'Translation file missing: js/lang/' + id + '.js'; failed(); };
+      document.head.appendChild(sc);
+    });
   }
   const cycle = d => { const i = L.langs.findIndex(l => l.id === (S.lang || 'en')); setLang(L.langs[(i + L.langs.length + d) % L.langs.length].id); SW.audio.sfx('move'); };
 

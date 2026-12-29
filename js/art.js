@@ -572,11 +572,13 @@
   // seconds, so long because the site's cache can hold on to a "not found" for minutes, and under a new address, so that the
   // browser does not answer with a refusal it has kept. After that the file counts as missing. (Opened straight from disk,
   // a file is there or it is not, so it is asked for once.)
-  // The game starts on the page's load event, which waits for every picture on its way: so nothing is asked for again before it.
-  const keepAsking = (src, ask) => {
+  // The game starts on the page's load event, which waits for every picture on its way: so nothing is asked for again before it. (When a
+  // script got lost, the page keeps that event back and waits, see index.html: then nothing is asked for again either.)
+  let started = document.readyState === 'complete'; window.addEventListener('load', () => { started = true; });
+  const keepAsking = art.ask = (src, ask) => {
     let n = 0;
     const failed = () => { if (n < 7 && location.protocol !== 'file:') setTimeout(again, 1000 * Math.pow(3, n++)); };
-    const again = () => { if (document.readyState === 'complete') ask(src + '?again=' + n, failed); else window.addEventListener('load', again, { once: true }); };
+    const again = () => { if (started) ask(src + '?again=' + n, failed); else window.addEventListener('load', again, { once: true }); };
     ask(src, failed);
   };
   // a picture file: `got` is called with it once it has arrived

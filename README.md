@@ -88,6 +88,20 @@ Adding text or a language:
 A new language needs an entry in the list at the top of `js/i18n.js`, and glyphs in `js/core.js` if it uses letters the
 pixel font lacks (otherwise it is drawn with the system font, like Chinese).
 
+## When a file does not arrive (`index.html`, `js/art.js`, `js/settings.js`)
+
+The page loads about 330 scripts in a fixed order, and they build on one another. A browser just skips a script that does not
+arrive, so on a bad connection the game started with a part missing, or stayed black, without a word. Now:
+
+- A lost script is asked for again on the spot, twice at most, before the next one runs.
+- If that does not help, the page stops, says so ("Some game files did not arrive. Loading them again...") and loads itself again
+  as soon as the file can be had. Without internet it waits until the connection is back. The saves are not touched.
+- If the file is not to be had at all, the game starts without it and shows a note with a "Try again" button.
+- Pictures and the language file are asked for again in the background: `art.picture`, `art.load`, `art.list`, `art.ask`.
+
+The code for the scripts stands in `index.html` itself, so that it cannot get lost. A script that a test blocks on purpose is
+waited for about 13 seconds; `sessionStorage['sw-lost'] = 'go'` starts the game without it at once.
+
 ## Difficulty (`js/difficulty.js`)
 
 Chosen on the title screen (the Difficulty line: J or A / D to change) or in Esc > SYSTEM (the last row). It belongs to the
