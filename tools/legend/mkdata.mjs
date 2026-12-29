@@ -1,7 +1,8 @@
 // builds js/legend-data.js. hit = the fixed moments each skill lands on; soon = the first and last moment it can land, by distance
 // (both from live fights); the rest = what each choice paid in the training rounds.
 // A record that is there for a few heroes only (extra rounds for the weakest) is marked own: it does not move what the others are
-// pulled towards. rich: heroes who live off their ultimate, with how many times more a point of energy is worth to them.
+// pulled towards. rich: heroes who live off their ultimate, with how many times more a point of energy is worth to them, and a
+// point of the awakening bar with it; as a pair ([2,1]) the two apart.
 //   node mkdata.mjs <hits,...> <rec[:weight[:own]],...|-> [{"we":0.05,"ww":0.11,"K":14,"rich":{"lin":2}}] [out.js]
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../js/legend-data.js');
@@ -31,13 +32,13 @@ export function paid(files, o = {}) {
   const we = o.we ?? 0.05, ww = o.ww ?? 0.11, K = o.K ?? 14, K2 = o.K2 ?? 25, R = {}, RC = {};
   const sum = (T, J, w) => { for (const k in J) { const a = T[k] || (T[k] = [0, 0, 0, 0]); for (let i = 0; i < 4; i++) a[i] += J[k][i] * +w; } };
   for (const fw of files) { const [f, w = 1, own] = fw.split(':'), J = load(f); sum(R, J, w); if (!own) sum(RC, J, w); }
-  const rich = o.rich || {}, of = h => rich[h] || 1, en = r => we * r[2] + ww * r[3], val = (r, x = 1) => r[1] + x * en(r);   // summed worth of the choice: health, energy, power-up
-  const crowd = {}, own = {}, add = (m, id, n, s, t = 0) => { const e = m[id] || (m[id] = [0, 0, 0]); e[0] += n; e[1] += s; e[2] += t; }, avg = (c, x = 1) => (c[1] + x * c[2]) / c[0];
+  const rich = o.rich || {}, ONE = [1, 1], of = h => (Array.isArray(rich[h]) ? rich[h] : [rich[h] || 1, rich[h] || 1]), en = r => we * r[2], pw = r => ww * r[3], val = (r, x = ONE) => r[1] + x[0] * en(r) + x[1] * pw(r);   // summed worth of the choice: health, energy, power-up
+  const crowd = {}, own = {}, add = (m, id, n, s, t = 0, u = 0) => { const e = m[id] || (m[id] = [0, 0, 0, 0]); e[0] += n; e[1] += s; e[2] += t; e[3] += u; }, avg = (c, x = ONE) => (c[1] + x[0] * c[2] + x[1] * c[3]) / c[0];
   const parts = k => { const i = k.indexOf('|'), j = k.lastIndexOf('|'), kind = k.slice(0, i), mid = k.slice(i + 1, j), a = k.slice(j + 1), b = mid.indexOf('|'); return [kind, b < 0 ? '' : mid.slice(0, b), b < 0 ? mid : mid.slice(b + 1), a]; };
   const cid = (kind, key, a) => kind + '|' + (kind === 'D' ? genD(key) + '|' + a : key + '|' + (kind === 'K' ? 'k' : kind === 'C' ? '*' : sk(a)));
   const oid = (kind, h, key, a) => kind + '|' + h + '|' + (kind === 'D' ? key.slice(0, -1) + '|' : '') + a;   // this hero with this choice, at any distance
-  for (const k in RC) { const [kind, h, key, a] = parts(k); add(crowd, cid(kind, key, a), RC[k][0], RC[k][1], en(RC[k])); }
-  for (const k in R) { const [kind, h, key, a] = parts(k), id = cid(kind, key, a); if (!crowd[id]) add(crowd, id, R[k][0], R[k][1], en(R[k])); }
+  for (const k in RC) { const [kind, h, key, a] = parts(k); add(crowd, cid(kind, key, a), RC[k][0], RC[k][1], en(RC[k]), pw(RC[k])); }
+  for (const k in R) { const [kind, h, key, a] = parts(k), id = cid(kind, key, a); if (!crowd[id]) add(crowd, id, R[k][0], R[k][1], en(R[k]), pw(R[k])); }
   for (const k in R) { const [kind, h, key, a] = parts(k), c = crowd[cid(kind, key, a)]; add(own, oid(kind, h, key, a), R[k][0], val(R[k], of(h)) - R[k][0] * avg(c, of(h))); }
   const D = { def: {}, neu: {}, open: {}, cnt: {}, cmb: {}, hurt: {}, air: {}, far: {}, ring: {} }, put = (T, h, key, a, v) => { ((T[h] = T[h] || {})[key] = T[h][key] || {})[a] = r1(v); };
   const hm = {}, KC = o.KC ?? 10; for (const k in R) { const [kind, h, key] = parts(k); if (kind === 'C') add(hm, h + '|' + key, R[k][0], R[k][1]); }   // a hero's combos on average: what a rarely tried one is pulled towards

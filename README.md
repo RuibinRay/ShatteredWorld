@@ -480,16 +480,18 @@ could not press; it knows more:
 - **It does not wait forever.** The longer the other fighter only stands, blocks, charges or runs, the sooner it goes in.
 - **It learned from fights.** `js/legend-data.js` is made by training rounds against Nightmare bots, not by hand: when each skill lands,
   what each answer was worth against each move, which plan pays at each distance, which combo to use. It practised against Nightmare
-  both as bots meet it and at the full strength a player meets. The tools are in
+  both as bots meet it and at the full strength a player meets. An ultimate takes four squares, so eleven heroes who win by theirs
+  count energy for more than the others do and save up for it (`rich` in `tools/legend/mkdata.mjs`). The tools are in
   `tools/legend/`: `node server.mjs <game folder>` opens seven hidden browsers, `iterate.mjs` trains and rebuilds the tables,
   `full.mjs` plays every hero against the whole roster, `levels.mjs` against every bot level, `behave.mjs` counts first moves,
   dodges and blocks, `skills.mjs` counts skills by kind and combos, `script.mjs` plays against human habits (standing still,
   holding guard, mashing, keeping away).
 
-Tested: every hero at Legend against every other hero at Nightmare, from both sides (8,064 rounds): Legend wins 94.6% on average, and
-no hero wins less than 81% (Apis). Nightmare fights a Legend the way it fights another Nightmare bot, a little softer than it fights a
-player (`HC.MIR` in `js/hardcore.js`); Legend itself is never softened. With that softening switched off for a test (16,128 rounds),
-Legend wins 88.7% on average and all 64 heroes win 70% or more; the lowest is Lin with 74.6%.
+Tested with four squares for an ultimate: each of the 64 older heroes at Legend against every other one at Nightmare, from both
+sides (8,064 rounds): Legend wins 95.0% on average, and no hero wins less than 78% (Itsuki). Nightmare fights a Legend the way it
+fights another Nightmare bot, a little softer than it fights a player (`HC.MIR` in `js/hardcore.js`); Legend itself is never
+softened. With that softening switched off for a test (another 8,064 rounds), Legend wins 89.2% on average and all 64 heroes win
+70% or more; the lowest are Corvin and Lin with 72% and 74%.
 Against the Convergence boss, Legend counts as Nightmare.
 
 ## Combos after the air string (`js/combo-landing.js`)
