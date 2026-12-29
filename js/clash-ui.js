@@ -66,7 +66,7 @@
     const r = _vd.apply(this, arguments); if (!UI.on || !CL.on || V.mode === 'duel') return r;
     ctx.save(); ctx.globalAlpha = 1;
     try {
-      if (V.phase === 'pick') pick(ctx);
+      if (V.phase === 'pick') { if (!(SW.stories && SW.stories.open)) pick(ctx); }   // (a page of Hero Stories, opened with M, lies over hero select)
       else if (V.f && V.f.length === 2 && V.f[0] && V.f[1] && G.scene === 'vs' && ['intro', 'fight', 'ko'].indexOf(V.phase) >= 0) {
         if (V.paused) { if (V.pPage === 'moves') moves(ctx, V.f[V.pWho]); else if (!V.pPage) pause(ctx); }
         else { if (!SW.mvNoHud) fight(ctx); if (V.mode === 'train' && V.showMoves) train(ctx); }

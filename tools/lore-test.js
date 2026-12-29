@@ -6,6 +6,7 @@
 //   await LT.words('es')   fetches a language's file (the game itself does so when somebody chooses it); once is enough, before LT.pages
 //   LT.pages('es', 'sky')  every page of a realm drawn in a language: nothing cut off, nothing sticking out of its box
 //   LT.keys()              the way there and back: M in hero select, the tabs, the ring of faces, Esc
+//   LT.over('es')          a page opened with M lies over everything of hero select, in every mode
 (function () {
   if (window.LT) return; const SW = window.SW, G = SW.game, mem = {}, P = Storage.prototype;
   P.setItem = function (k, v) { mem[k] = String(v); }; P.getItem = (g => function (k) { return k in mem ? mem[k] : g.call(this, k); })(P.getItem); P.removeItem = function (k) { delete mem[k]; }; P.clear = function () {};
@@ -137,8 +138,30 @@
     if (ids.map(shut).join() !== before) no('reading has opened a hero'); return ids.length;
   };
 
+  // ================= over hero select =================
+  // A page opened with M is the only thing on the screen, so drawing it once more changes nothing. What later files draw on hero select (the
+  // marks of the skill kinds, js/clash-ui.js) has to wait until the page is closed, and is there again then.
+  LT.over = function (lang) {
+    setLang(lang); I.down = {}; I.raw = {}; const c = G.ctx.canvas, ids = D.heroOrder.filter(id => HR[id].thorn).concat('kael', 'itsuki'), CU = SW.clashUI; let n = 0;
+    const shot = () => G.ctx.getImageData(0, 0, c.width, c.height).data;
+    const apart = (a, b) => {   // where two pictures differ, in points of the game's 480 x 270; '' = nowhere. (The painting behind the page lets 1 or 2 of 255 through: not counted.)
+      const k = c.width / SW.W, w = c.width, far = i => Math.abs(a[i] - b[i]) > 8; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let i = 0; i < a.length; i += 4) if (far(i) || far(i + 1) || far(i + 2)) { const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return x1 < 0 ? '' : [x0, y0, x1, y1].map(v => Math.round(v / k)).join(' ');
+    };
+    const page = (where) => { G.render(); const a = shot(); S.draw(G.ctx); const d = apart(a, shot()); n++; if (d) no(where, 'something lies over the page, in the field', d); };
+    [['pvp', 0], ['pvp', 1], ['cpu', 0], ['bvb', 1], ['train', 0], ['arcade', 0], ['surv', 0], ['tour', 0]].forEach(([mode, step], m) => ids.forEach(id => {
+      if (m && ids.indexOf(id) % 5) return; const ix = D.heroOrder.indexOf(id), w = lang + ' ' + mode + ' ' + step + ' ' + id;
+      V.open(G); V.mode = mode; V.fmt = 0; V.phase = 'pick'; V.step = step; V.pick = step ? [3, ix] : [ix, 3]; V.t = 99; G.tick(); G.tick();
+      press('map'); if (!S.open || S.from !== 'vs' || S.hero !== id) { no(w, 'M does not open the page'); S.open = false; return; }
+      page(w + ' story'); press('confirm'); page(w + ' map'); press('pause'); press('pause'); if (S.open) { no(w, 'Esc does not close the page'); S.open = false; }
+      if (V.phase === 'pick' && CU && CU.on) { G.render(); const a = shot(); CU.on = false; G.render(); CU.on = true; if (!apart(a, shot())) no(w, 'hero select has lost the marks of the skill kinds'); }
+    }));
+    setLang('en'); return n;
+  };
+
   LT.all = async function (langs) {
     LT.bad.length = 0; LT.paper('thorn'); if (!L.realms.thorn) return LT.bad;
-    LT.keys(); for (const l of langs || ['en', 'es', 'zh']) { await LT.words(l); LT.pages(l, 'thorn'); } return LT.bad;
+    LT.keys(); for (const l of langs || ['en', 'es', 'zh']) { await LT.words(l); LT.pages(l, 'thorn'); LT.over(l); } return LT.bad;
   };
 })();
