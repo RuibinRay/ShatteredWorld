@@ -49,7 +49,7 @@
     // what it wants to throw next from a distance: any of its five skills, not only U and I. It saves up for it, and lets go
     // when it reaches from where they stand
     const S = f.state, now0 = f.inp.now, pv = f.inp.prev || {}, own = now0.skill && !pv.skill ? 0 : now0.special && !pv.special ? 2 : -1;
-    if (BT.MIX[L] && !(S.energy >= 180 && S.energy < 300) && !now0.up && !now0.down) {
+    if (BT.MIX[L] && !(S.energy >= SW.game.enMax() * 0.6 && S.energy < SW.game.enMax()) && !now0.up && !now0.down) {
       let w = f.clWant; if (!w || V.t > w.until || V.t < w.t0) w = f.clWant = { n: R() < BT.MIX[L] ? wish(f, o) : -1, t0: V.t, until: V.t + 260 + R() * 200 };
       if (w.n >= 0) {
         const t = lands(f, w.n, dx); if (t >= 0 && t <= 34 && dy < 30 && ready(f, w.n) && R() < 0.3) { f.clWant = null; return go(f, o, w.n, 'mix'); }

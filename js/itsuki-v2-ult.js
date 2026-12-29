@@ -269,7 +269,7 @@
   const BOT = S2.bot = { on: true, used: {}, every: [[90, 150], [60, 110], [40, 80]] };
   function choose(f, q) {
     const p = f.p, S = f.state, cd = p.cd || {}, adx = Math.abs(q.x - p.x), ai = f.its2 || (f.its2 = { last: {} });
-    const keep = S.energy >= 140 && S.energy < 300 && !(p.awakeT > 0) ? 140 : 0;   // past half the bar: save toward the ultimate (cheap U still flows)
+    const max = G.enMax(), half = max * 7 / 15, keep = S.energy >= half && S.energy < max && !(p.awakeT > 0) ? half : 0;   // past half the bar: save toward the ultimate (cheap U still flows)
     let best = null, bs = 0;
     OPTS.forEach(o => {
       if (S.energy - o.cost < (o.id === 'U' ? 0 : keep) || cd[o.slot] > 0 || adx < o.lo || adx > o.hi || (o.ground && !p.onGround)) return;
@@ -302,7 +302,7 @@
             const asked = fresh('skill') || fresh('special') || (fresh('awaken') && !k.down && !k.up);   // the ordinary bot wants a skill: let it be the right one
             if (ai.next === undefined) ai.next = V.t + 60;
             const due = V.t >= ai.next && (this.state === 'idle' || this.state === 'run');
-            const full = (f.state.energy >= 300 || (this.awakeT > 0 && f.state.energy >= 100)) && (this.state === 'idle' || this.state === 'run') && Math.abs(q.x - this.x) < 220 && !q.dead && q.state !== 'ult';
+            const full = (f.state.energy >= G.enMax() || (this.awakeT > 0 && f.state.energy >= 100)) && (this.state === 'idle' || this.state === 'run') && Math.abs(q.x - this.x) < 220 && !q.dead && q.state !== 'ult';
             if (full && Math.random() < [0.02, 0.05, 0.12][lv]) {   // the black hole, when the bar is full and they are in reach
               ['skill', 'special', 'awaken', 'down', 'left', 'right'].forEach(a => { delete k[a]; }); k.up = true; k.special = true; f.inp.lastHit.special = SW.frame; f.inp.lastHit.up = SW.frame; BOT.used.X = (BOT.used.X || 0) + 1;
             } else if (asked || due) {

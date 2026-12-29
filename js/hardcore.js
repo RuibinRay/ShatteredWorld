@@ -145,7 +145,7 @@
     const p = f.p, S = f.state, cd = p.cd || {};
     if (R.cost > S.energy + 4) return false;
     const n = needs(R.r);
-    if (n.ult && !(S.energy >= 300 || (p.awakeT > 0 && S.energy >= 100))) return false;
+    if (n.ult && !ultReady(f)) return false;
     return n.slots.every(s => !(cd[s] > 4));
   }
   // THE ULTIMATE PLAN (the user, 2026-11-18: "why nightmare dont use ult"). Measured: a Nightmare bot had a full bar only
@@ -155,9 +155,10 @@
   // any opening: a stun, a combo that landed, a whiff
   // Tuned on 190 rounds against Hard bots: saving from 180 (no slips from 270) gave 1.04 ultimates a round but 96.8% won;
   // from 240 with slips kept, 0.87 a round (95% land) and 98.4% won, as before the plan (no saving: 0.76, 99.5%)
+  // (those were bars of 300; since 2026-12-29 a Versus bar holds 400: save is out of 300 and scales with the bar)
   const ULT = HC.ULT = { save: 240, noSlip: 999 };
-  const ultReady = f => f.state.energy >= 300 || (f.p.awakeT > 0 && f.state.energy >= 100);
-  const saving = f => { const prm = (f.hc && f.hc.prm) || HC.params(f.hero); return !!prm.ultIn && !ultReady(f) && !(f.p.awakeT > 0) && f.state.energy >= ULT.save; };
+  const ultReady = f => f.state.energy >= G.enMax() || (f.p.awakeT > 0 && f.state.energy >= 100);
+  const saving = f => { const prm = (f.hc && f.hc.prm) || HC.params(f.hero); return !!prm.ultIn && !ultReady(f) && !(f.p.awakeT > 0) && f.state.energy >= ULT.save * G.enMax() / 300; };
   HC.ultReady = ultReady; HC.saving = saving;
   function bestRoute(f) {
     const list = HC.data.routes[f.hero] || DEFAULT_ROUTES, save = saving(f) || ultReady(f);
@@ -299,7 +300,7 @@
     // open: stunned, or still reeling from a hit; a target knocked into the air stays helpless until it lands, however
     // long its hurt timer was (the air string after a launcher depends on this)
     const openT = Math.max(o.stunT > 0 ? o.stunT : 0, q.state === 'hurt' ? (q.hurtLen || 18) - q.st : 0, q.state === 'hurt' && !q.onGround && HC.opt.airOpen ? 4 : 0), open = openT > 0 && q.state !== 'slip';
-    const oS = o.state, ultUp = oS.energy >= 300 || (q.awakeT > 0 && oS.energy >= 100), burstUp = oS.awaken >= 100 && !(q.awakeT > 0);
+    const oS = o.state, ultUp = ultReady(o), burstUp = oS.awaken >= 100 && !(q.awakeT > 0);
 
     const say = w => { h.why = w; h.whyT = V.t; };   // what it is doing, for the training viewer (tools/hardcore-watch.js)
 
@@ -430,7 +431,7 @@
       if (h.t % 2) { k.skill = true; k.down = true; }
       say('GRAB - CANNOT BE BLOCKED'); return;
     }
-    if (prm.ultOpen && !mirror && FREE[p.state] && p.onGround && (S.energy >= 300 || (p.awakeT > 0 && S.energy >= 100)) && adx < prm.ultOpen && th.t > 8) {
+    if (prm.ultOpen && !mirror && FREE[p.state] && p.onGround && ultReady(f) && adx < prm.ultOpen && th.t > 8) {
       if (!facing) { k[to] = true; return; }
       HC.start(f, 'X'); runRoute(f, k); say('ULTIMATE - PRESSURE'); return;
     }
@@ -444,7 +445,7 @@
         say('ZONE - ' + ({ U: 'U', u: 'S+U', I: 'I', i: 'S+I', Y: 'W+U' })[t]); return;
       }
     }
-    if (adx > 150 && prm.charge && S.energy < 300 && th.t > 24 && p.onGround && !ultUp && !burstUp) { k.attack = true; k.jump = true; say('CHARGE'); return; }
+    if (adx > 150 && prm.charge && S.energy < G.enMax() && th.t > 24 && p.onGround && !ultUp && !burstUp) { k.attack = true; k.jump = true; say('CHARGE'); return; }
     if (adx > 110 && adx < 230 && S.energy >= 40 && !(cd.u > 0) && th.t > 20 && (h.t % 40) === 0 && Math.random() < prm.poke) { if (!facing) { k[to] = true; return; } k.skill = true; say('POKE'); return; }
     if (adx > prm.space + 16) { k[to] = true; say('CLOSE IN TO ' + prm.space); return; }
     if (adx < prm.space - 22 && th.t > 8) {

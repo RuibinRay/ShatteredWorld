@@ -184,7 +184,7 @@
       if (this.comboT > 0 && --this.comboT === 0) this.combo = 0;
       if (this.awakeT > 0) { this.awakeT--; S.awaken = 100 * this.awakeT / (this.awakeMax || 900); if (this.awakeT === 0) { fx.ring(this.x, this.y - 16, hero.color, 6, 40, 20); SW.audio.sfx('back'); } }
       if (this.dead) { this.deadT++; this.vx *= 0.9; this.vy = Math.min(MAXFALL, this.vy + GRAV); SW.move(this, z); if (this.deadT === 110) G.respawn(); return; }
-      S.energy = Math.min(300, S.energy + 0.035 * (1 + 0.15 * S.stats.energy) * (1 + 0.1 * Math.floor(S.minor / 5)));
+      S.energy = Math.min(G.enMax(), S.energy + 0.035 * (1 + 0.15 * S.stats.energy) * (1 + 0.1 * Math.floor(S.minor / 5)));
       let grav = true;
       // Slipstep (S + L or W + L): a short intangible blink that also works as an escape while being hit or guarding
       if ((I.held('down') || I.held('up')) && I.buffered('dash', 5) && S.energy >= 60 && ['slip', 'awaken', 'ult', 'climb', 'rush'].indexOf(this.state) < 0) {
@@ -287,7 +287,7 @@
       } else if (st === 'charge') {
         this.vx *= 0.6;
         const held = (I.held('attack') && I.held('jump')) || I.held('charge');
-        S.energy = Math.min(300, S.energy + 1.25 * (1 + 0.15 * S.stats.energy) * (1 + 0.15 * G.upg('flow')));
+        S.energy = Math.min(G.enMax(), S.energy + 1.25 * (1 + 0.15 * S.stats.energy) * (1 + 0.15 * G.upg('flow')));
         if (this.st % 8 === 0) SW.audio.sfx('charge');
         if (this.st % 2 === 0) { const a = Math.random() * Math.PI * 2, r = 26; fx.list.push({ k: 'p', x: this.x + Math.cos(a) * r, y: this.y - 16 + Math.sin(a) * r, vx: -Math.cos(a) * 1.6, vy: -Math.sin(a) * 1.6, g: 0, life: 14, max: 14, col: hero.color, s: 2 }); }
         if (!held || !this.onGround) { this.enter('idle'); I.consume('attack'); I.consume('jump'); }
@@ -410,7 +410,7 @@
     }
     useSpecial() {
       const G = this.G, hero = G.hero(), A = SW.data.abilities;
-      if (I.held('up') && G.has(hero.ultimate) && (this.awakeT > 0 || G.state.energy >= 300)) { if (this.spend(this.awakeT > 0 ? A[hero.ultimate].cost : 300)) { this.enter('ult'); SW.audio.sfx('awaken'); fx.flash(hero.colorHi, 8); G.toast(A[hero.ultimate].name.toUpperCase() + '!'); } return; }
+      if (I.held('up') && G.has(hero.ultimate) && (this.awakeT > 0 || G.state.energy >= G.enMax())) { if (this.spend(this.awakeT > 0 ? A[hero.ultimate].cost : G.enMax())) { this.enter('ult'); SW.audio.sfx('awaken'); fx.flash(hero.colorHi, 8); G.toast(A[hero.ultimate].name.toUpperCase() + '!'); } return; }
       if (I.held('down') && G.has(hero.mode)) { if (this.spend(A[hero.mode].cost)) { this.modeT = 600; SW.audio.sfx('awaken'); fx.ring(this.x, this.y - 16, hero.colorHi, 6, 50, 20); G.toast(A[hero.mode].name + ' - 10 s'); } return; }
       if (SW.elements && SW.elements.special(this)) return;   // elemental heroes
       if (G.state.hero === 'kael' && G.has('breaker_rush')) { if (this.spend(A.breaker_rush.cost)) { this.enter('rush'); this.hitSet = new Set(); } }
@@ -453,7 +453,7 @@
       if (this.state === 'guard' && !atk.unblockable) {
         this.face = -away;
         if (this.guardT <= 6) {
-          S.energy = Math.min(300, S.energy + 30); SW.audio.sfx('perfect'); fx.ring(this.x - away * 8, this.y - 18, '#ffffff', 3, 26, 12); fx.spark(this.x - away * 8, this.y - 18, hero.colorHi, 10, 3);
+          S.energy = Math.min(G.enMax(), S.energy + 30); SW.audio.sfx('perfect'); fx.ring(this.x - away * 8, this.y - 18, '#ffffff', 3, 26, 12); fx.spark(this.x - away * 8, this.y - 18, hero.colorHi, 10, 3);
           fx.text(this.x, this.y - 42, 'PERFECT', '#ffffff'); G.hitstop = 5;
           if (atk.src && atk.src.stagger && !atk.src.isBoss) atk.src.stagger(46);
           return 'perfect';

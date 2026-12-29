@@ -9,7 +9,7 @@ mash(f,o,k,g){if(near(f,o)>30)k[to(f,o)]=true;if(near(f,o)<60&&g.t%7<2)k.attack=
 zone(f,o,k,g){const d=near(f,o);if(d<120)k[from(f,o)]=true;if(g.t%30===0)k[['skill','special','skill'][g.n++%3]]=true;else if(d>150&&f.state.energy<60){k.attack=true;k.jump=true;delete k[from(f,o)];}if(d<60&&g.t%50<2)k.dash=true;},
 jumpy(f,o,k,g){if(near(f,o)>26)k[to(f,o)]=true;if(g.t%24<9)k.jump=true;if(g.t%24>11&&g.t%6<2)k.attack=true;},
 runaway(f,o,k,g){k[from(f,o)]=true;if(g.t%45<8)k.jump=true;if(near(f,o)<70&&g.t%28<2)k.dash=true;},
-charger(f,o,k,g){if(near(f,o)>70){k.attack=true;k.jump=true;}else if(f.state.energy>=300)Object.assign(k,{up:true,special:g.t%8<3});else k.down=true;}};
+charger(f,o,k,g){if(near(f,o)>70){k.attack=true;k.jump=true;}else if(f.state.energy>=SW.game.enMax())Object.assign(k,{up:true,special:g.t%8<3});else k.down=true;}};
 let w=0,n=0,sec=0,hp=0,gap=0,big=0,opp=0;for(const [h,q,side,s] of arg.list){FW.seed(s);window.__SC={side:1-side,fn:ST[arg.st],gap:0,last:0};const r=side?HT.round(q,h,4,4,5400):HT.round(h,q,4,4,5400);if(!r)continue;const S=window.__SC;S.gap=Math.max(S.gap,r.n-S.last);n++;w+=r.w===side?1:r.w===-1?0.5:0;sec+=r.n/60;hp+=Math.max(0,r.hp[side]);opp+=Math.max(0,r.hp[1-side]);gap+=S.gap/60;if(S.gap>600)big++;}window.__SC=null;return {st:arg.st,w,n,sec,hp,gap,big,opp,e:HT.errs.splice(0).slice(0,1)};`;
 const heroes = (await run('return SW.data.heroOrder.filter(h=>SW.data.heroes[h]&&h!=="itsuki2")', [0]))[0]; let s = seed0 * 7919 + 11; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
 const all = []; for (let i = 0; i < N; i++) { const h = heroes[i % 64]; let q; do q = heroes[rnd() * 64 | 0]; while (q === h); all.push([h, q, i / 64 & 1, (rnd() * 4e9) >>> 0]); }

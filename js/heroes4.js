@@ -520,7 +520,7 @@
       else if (this.phaseT === 0) { fx.ring(this.x, this.y - 16, h.color, 6, 30, 12); sfx('back'); }
     }
     if (this.ambushT > 0) this.ambushT--;
-    if (this.riposteT > 0 && --this.riposteT === 0) { g.state.energy = Math.min(300, g.state.energy + 25); fx.text(this.x, this.y - 44, 'nothing came', '#8a92b8'); }
+    if (this.riposteT > 0 && --this.riposteT === 0) { g.state.energy = Math.min(G.enMax(), g.state.energy + 25); fx.text(this.x, this.y - 44, 'nothing came', '#8a92b8'); }
     if (tr === 'draw') { if (now) { if (!ATK[s0]) this.calmSnap = calm; this.calmT = 0; } else this.calmT = Math.min(120, calm + 1); }
     if (tr === 'float' && !this.onGround && this.vy > 0.9 && I.held('jump') && (this.state === 'jump' || this.state === 'fall')) { this.vy = 0.9; if (this.t % 4 === 0) part(this.x + SW.rand(-6, 6), this.y, h.color, 0, 0.8, 10, 1); }
     if (tr === 'rewind' && this.onGround && !this.onPlat && this.t % 6 === 0) { const hs = this.hist || (this.hist = []); hs.push({ x: this.x, y: this.y, hp: g.state.hp }); if (hs.length > 30) hs.shift(); }

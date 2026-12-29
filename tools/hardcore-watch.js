@@ -173,7 +173,7 @@
     [A, B].forEach((f, i) => {
       G.state = f.state; const p = f.p;
       p.x = 250 + (i ? 22 : 0); p.vx = 0; p.vy = 0; p.enter('idle'); p.atk = null; p.castFn = null; p.cd = {}; p.juggle = 0; p.invuln = 0; p.iframes = 0; p.combo = 0; p.comboT = 0; p.airCombo = 0; p.dashCd = 0; p.dashCancel = false; p.connected = false; p.hitSet = new Set();
-      f.state.hp = p.hpMax(); f.state.energy = 300; f.state.awaken = 0; f.stunT = 0; f.shots.length = 0; f.hc = { t: 0 }; f.hcLast = null;
+      f.state.hp = p.hpMax(); f.state.energy = SW.game.enMax(); f.state.awaken = 0; f.stunT = 0; f.shots.length = 0; f.hc = { t: 0 }; f.hcLast = null;
     });
     A.p.face = 1; B.p.face = -1; A.bot = true; A.lv = 3;
     G.state = B.state; B.p.enter('hurt'); B.p.hurtLen = 60; B.stunT = 100000;

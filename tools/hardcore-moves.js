@@ -34,7 +34,7 @@
       p.x = 110 + (i ? gap : 0); p.y = GY; p.vx = 0; p.vy = 0; p.onGround = true; p.enter('idle'); p.atk = null; p.castFn = null; p.cd = {}; p.juggle = 0;
       p.invuln = 0; p.iframes = 0; p.awakeT = 0; p.modeT = 0; p.held = null; p.combo = 0; p.comboT = 0; p.airCombo = 0; p.dashCd = 0; p.dashCancel = false; p.connected = false; p.hitSet = new Set();
       p.phaseT = 0; p.riposteT = 0; p.ambushT = 0; p.pose = null;
-      f.state.hp = i ? 99999 : p.hpMax(); p.dead = false; f.state.energy = 300; f.state.awaken = 0; f.stunT = 0; f.burnT = 0; f.frozen = 0;
+      f.state.hp = i ? 99999 : p.hpMax(); p.dead = false; f.state.energy = G.enMax(); f.state.awaken = 0; f.stunT = 0; f.burnT = 0; f.frozen = 0;
       f.shots.length = 0; f.ents.splice(0, f.ents.length, ...f.ents.filter(e => !e.dmg && !(e instanceof SW.Shot)));
       f.hc = { t: 0 }; f.hcLast = {}; f.labKeys = null;   // hcLast {}: roll back what the ordinary bot pressed this frame (js/hardcore.js)
       f.inp.now = {}; f.inp.prev = {}; f.inp.lastHit = {}; p.cdDeny = 0; p.cdFlash = null; p.linkLive = false; p.slipT = 0; p.guardT = 0;

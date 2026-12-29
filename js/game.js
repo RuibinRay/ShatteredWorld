@@ -84,9 +84,12 @@
   };
 
   // ---------- combat callbacks ----------
+  // A full energy bar, which is also the price of an ultimate (one bar of 100 while awakened): three bars here, four in a
+  // Versus match (js/versus.js). Everything that fills, spends or draws a full bar asks this
+  G.enMax = () => 300;
   G.onHit = function (atk, e, b) {
     const S = G.state, p = G.player, dmg = atk.dealt || atk.dmg;
-    if (!atk.energy) S.energy = Math.min(300, S.energy + 6 * (1 + 0.15 * G.upg('flow')));
+    if (!atk.energy) S.energy = Math.min(G.enMax(), S.energy + 6 * (1 + 0.15 * G.upg('flow')));
     if (p.awakeT <= 0) S.awaken = Math.min(100, S.awaken + dmg * 0.4);
     G.hitstop = Math.max(G.hitstop, atk.heavy ? 6 : 3);
     if (atk.heavy) fx.shake(4, 8);

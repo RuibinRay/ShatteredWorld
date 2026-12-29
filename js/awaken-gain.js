@@ -16,7 +16,7 @@
     if (AG.on && S && f && G.scene === 'vs' && V.phase === 'fight' && !this.dead) {
       const e = S.energy, last = this._agE;
       let extra = 0;
-      if (last !== undefined && this._agOn && e > last) extra = Math.min(300 - e, (e - last) * AG.mul);
+      if (last !== undefined && this._agOn && e > last) extra = Math.min(G.enMax() - e, (e - last) * AG.mul);
       if (extra > 0) f.bonus = (f.bonus || 0) + extra;
       this._agE = e + extra;   // the next frame measures only what was gained after this extra (no boost on the boost)
       this._agOn = this.awakeT > 0;

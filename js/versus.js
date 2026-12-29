@@ -95,7 +95,8 @@
   const DIFF = ['Easy', 'Normal', 'Hard', 'Nightmare', 'Legend'], TOP = DIFF.length - 1;   // Nightmare (level 3): js/hardcore.js plays it; Legend (4): js/legend.js
   // Energy in Versus comes from fighting, not from standing still. GAIN is the menu's "Energy gain" row: [label, multiplier].
   // Per frame: PASSIVE trickle, CHARGE while holding attack + jump (the story charges at 1.25). Per hit landed: HIT_MELEE for
-  // a combo hit, HIT_SKILL for a skill / special / summon hit, nothing during the ultimate. The fighter who is hit gets HIT_TAKEN x damage.
+  // a combo hit, HIT_SKILL for a skill / special / summon hit, nothing during the ultimate. The fighter who is hit gets HIT_TAKEN x damage,
+  // but nothing from an ultimate.
   // the user (2026-11-17): "improve versus meter earn rate by 35%" -> every setting earns 1.35x what it used to
   // and "when jk gain + 40%": holding J + K charges 1.4x as fast (0.6 -> 0.84 a frame, before GAIN)
   const GAIN = [['Slow', 0.6 * 1.35], ['Normal', 1.35], ['Fast', 1.6 * 1.35]], PASSIVE = 0.045, CHARGE = 0.6 * 1.4, HIT_MELEE = 10, HIT_SKILL = 3, HIT_TAKEN = 0.5;
@@ -122,6 +123,23 @@
   ];
   SW.zones.versus = { name: 'Versus', theme: 'arena', music: 'boss', w: 38, h: 17, build(z) { z.ground(0, 37, 14); } };
 
+  // The meter of a Versus match (the user, 2026-12-29: "when getting hit by ult you dont gain meter and make it 4 squares to ult
+  // and when O it only cost 1"): the energy bar has four squares and an ultimate takes all of them, or one while awakened, and
+  // the fighter an ultimate hits gets nothing out of it (hitFighter). The story keeps three squares and its old rules. Its
+  // duels are played by this file too (mode 'duel'), so the menu's own Rival Duel says of itself that it is Versus (duelO.versus)
+  const SQUARES = 4, isVs = () => G.scene === 'vs' && (V.mode !== 'duel' || !!(V.duelO && V.duelO.versus));
+  const _enMax = G.enMax; G.enMax = () => (isVs() ? SQUARES * 100 : _enMax());
+  // is this blow of fighter a's part of an ultimate: thrown while it runs, or left behind by it (js/ult-share.js keeps count)
+  const ofUlt = (a, atk) => (SW.ultShare && SW.ultShare.of ? SW.ultShare.of(a, atk) : a.p.state === 'ult');
+  if (SW.i18n && SW.i18n.add) {   // the menu's help lines and the move list's price
+    SW.i18n.add('es', { '400 energy, or 100 awakened': '400 de energía, o 100 en Despertar',
+      'Ultimate: up + special, all 4 squares (awakened: 1).  Escape a combo: down + dash.': 'Definitiva: arriba + especial, 4 cuadros (1 en Despertar).  Escapar: abajo + impulso.',
+      'Energy: land hits or take them (an ultimate gives none). Attack + jump charges it.': 'Energía: da golpes o recíbelos, salvo los de una definitiva. Ataque + salto la carga.' });
+    SW.i18n.add('zh', { '400 energy, or 100 awakened': '400能量，觉醒时100',
+      'Ultimate: up + special, all 4 squares (awakened: 1).  Escape a combo: down + dash.': '终极技：能量满四格时按住上 + 特技（觉醒时只需一格）。  脱离连击：下 + 冲刺。',
+      'Energy: land hits or take them (an ultimate gives none). Attack + jump charges it.': '能量：打中敌人或被打中都会增加（被终极技打中除外）。按住攻击 + 跳跃可缓慢蓄积。' });
+  }
+
   const _busy = G.busy; G.busy = () => (G.scene === 'vs' ? V.phase !== 'fight' : _busy());
   const _resp = G.respawn; G.respawn = function () { if (G.scene !== 'vs') _resp(); };
   const _ti = ui.titleItems; ui.titleItems = g => { const a = _ti(g); a.splice(a.length - 1, 0, ['Versus', 'versus']); return a; };
@@ -147,6 +165,7 @@
     ctx(f);
     const train = V.mode === 'train', fresh = p.state !== 'hurt';
     const dmg = me && me !== f ? Math.max(1, Math.round(atk.dmg * (V.tune[me.hero] || 1))) : atk.dmg;   // Versus balance table (TUNE)
+    const ult = !!me && me !== f && isVs() && ofUlt(me, atk), e0 = f.state.energy, w0 = f.state.awaken;
     if (train) f.state.hp = Math.max(f.state.hp, dmg + 1);   // nobody is knocked out in Training
     if (f.bot && p.state === 'guard' && p.guardT <= 6 && (Math.random() > BOT_PERFECT[lvOf(f)] || (lvOf(f) < 3 && V.t - (f.pfT === undefined ? -999 : f.pfT) < BOT_PERFECT_GAP))) p.guardT = 7;   // a bot does not get every perfect block
     const r = p.takeHit(Object.assign({}, atk, { dmg, src: null, srcX: atk.srcX === undefined ? (me ? me.p.x : p.x) : atk.srcX }), G);
@@ -155,11 +174,12 @@
     if (train && r === 'hit') { if (fresh || !f.cm) f.cm = { hits: 0, dmg: 0 }; f.cm.hits++; f.cm.dmg += dmg; }   // combo counter: restarts when the hit lands on a fighter who had recovered
     if (r === 'hit') {
       p.invuln = 0; p.hurtLen = SW.clamp(atk.stun || 18, 14, 36); p.juggle = (p.juggle || 0) + 1; atk.dealt = dmg;
-      f.state.energy = Math.min(300, f.state.energy + dmg * HIT_TAKEN * GAIN[V.gain][1]);   // taking a hit builds energy too
+      f.state.energy = Math.min(G.enMax(), f.state.energy + dmg * HIT_TAKEN * GAIN[V.gain][1]);   // taking a hit builds energy too
       const s = atk.status;
       if (s && s.burn) { f.burnT = 150; f.burnD = s.burn; }
       if (s && s.freeze && p.state === 'hurt') { p.hurtLen = Math.min(60, 20 + s.freeze / 3); f.frozen = p.hurtLen; p.vx = 0; }
     }
+    if (ult && r !== 'perfect') { f.state.energy = Math.min(f.state.energy, e0); f.state.awaken = Math.min(f.state.awaken, w0); if (r === 'hit') f.ultBy = me.p; }   // but not from an ultimate, whichever bar and whoever adds to it (a perfect block is no hit: it keeps its reward)
     ctx(me);
     if (r === 'perfect' && me && me !== f) stun(me, atk.src ? STUN_MELEE : STUN_RANGED, p.x);   // atk.src is set for the fighter's own blows, not for projectiles and summons
     return r === 'perfect' ? 'block' : r;
@@ -403,7 +423,7 @@
     const p = f.p, q = o.p, S = f.state, c = LV[lvOf(f)], ai = f.ai || (f.ai = { plan: 'approach', t: 0, n: 0 }), R = Math.random;
     if (V.phase !== 'fight' || p.dead) return;
     const dx = q.x - p.x, adx = Math.abs(dx), to = dx > 0 ? 'right' : 'left', away = dx > 0 ? 'left' : 'right', facing = (dx > 0 ? 1 : -1) === p.face;
-    const qAtk = ['attack', 'airatk', 'rush', 'wave', 'cast', 'ult'].indexOf(q.state) >= 0, save = (p.awakeT > 0 && S.energy < 100) || (S.energy >= 180 && S.energy < 300);   // awakened: stop spending, build up to the ultimate
+    const qAtk = ['attack', 'airatk', 'rush', 'wave', 'cast', 'ult'].indexOf(q.state) >= 0, full = G.enMax(), save = (p.awakeT > 0 && S.energy < 100) || (S.energy >= full * 0.6 && S.energy < full);   // awakened: stop spending, build up to the ultimate
     ai.t--; ai.n++;
     if (ai.t <= 0) {
       ai.t = c.every + (R() * c.every | 0); ai.n = 0;
@@ -412,7 +432,7 @@
       else if (q.state === 'guard' && adx < 34 && p.onGround && R() < 0.4 + 0.5 * c.aggr) ai.plan = 'throw';   // a guard up close: throw it (js/throw.js)
       else if (qAtk && adx < 70 && R() < c.react) ai.plan = R() < 0.25 && S.energy >= 60 ? 'slip' : 'guard';
       else if (S.awaken >= 100 && p.awakeT <= 0 && R() < 0.9) ai.plan = 'awaken';
-      else if ((p.awakeT > 0 ? S.energy >= 100 : S.energy >= 300) && adx < 260 && R() < c.ult) ai.plan = 'ult';
+      else if ((p.awakeT > 0 ? S.energy >= 100 : S.energy >= full) && adx < 260 && R() < c.ult) ai.plan = 'ult';
       else if (save && adx > 90 && R() < 0.7 * c.charge) ai.plan = 'charge';   // save up for the ultimate while awakened
       else if (c.skill && !save && adx < 320 && R() < c.skill && ((S.energy >= 25 && !((p.cd || {}).u > 0)) || (S.energy >= 50 && !((p.cd || {}).i > 0)))) ai.plan = S.energy >= 25 && !((p.cd || {}).u > 0) && (S.energy < 50 || (p.cd || {}).i > 0 || R() < 0.7) ? 'skill' : 'special';   // Easy / Normal: mostly skills
       else if (adx > 170) ai.plan = !save && S.energy >= 25 && R() < 0.45 ? 'skill' : S.energy < 120 && R() < 0.4 * c.charge ? 'charge' : 'approach';
@@ -470,17 +490,18 @@
     V.f.forEach(readInput); for (const c in tapped) delete tapped[c];
     V.f.forEach(f => {
       ctx(f);
-      const S = f.state, e0 = S.energy, st0 = f.p.state; f.bonus = 0; f.base = 0;
+      const S = f.state, e0 = S.energy, w0 = S.awaken, st0 = f.p.state; f.bonus = 0; f.base = 0;
+      const still = !!f.ultBy && f.ultBy === V.f[1 - f.i].p && f.ultBy.state === 'ult'; if (!still) f.ultBy = null;   // hit by an ultimate that is still running: until it is over nothing fills this fighter's bars, not even the trickle
       if (V.phase === 'fight') f.p.update(G, z); else f.p.settle(z);
       z.update(G);
       if (V.phase === 'fight' && !f.p.dead) {   // Versus energy economy (see GAIN): replace the story's trickle, charge and hit gains
         const m = GAIN[V.gain][1];
-        if (S.energy - f.base >= e0) S.energy = e0 + (PASSIVE + (st0 === 'charge' ? CHARGE : 0)) * m;   // nothing spent this frame
+        if (S.energy - f.base >= e0) S.energy = e0 + (still ? 0 : PASSIVE + (st0 === 'charge' ? CHARGE : 0)) * m;   // nothing spent this frame
         else S.energy -= f.base;
-        S.energy = SW.clamp(S.energy + f.bonus, 0, 300);
+        S.energy = SW.clamp(S.energy + (still ? Math.min(0, f.bonus) : f.bonus), 0, G.enMax()); if (still) S.awaken = Math.min(S.awaken, w0);
       }
       if (V.mode === 'train') {
-        if (V.endless && !f.bot) { S.energy = 300; if (f.p.awakeT <= 0) S.awaken = 100; }   // every move, any time
+        if (V.endless && !f.bot) { S.energy = G.enMax(); if (f.p.awakeT <= 0) S.awaken = 100; }   // every move, any time
         if (V.t - f.hitT > 90) S.hp = Math.min(f.p.hpMax(), S.hp + 6);                        // left alone, both fighters heal back up
       }
       if (f.p.state !== 'hurt') f.p.juggle = 0;
@@ -566,12 +587,19 @@
     else if (ok && id === 'moves') { V.pPage = 'moves'; V.pWho = 0; sfx('select'); }
     else if (ok && id === 'quit') { V.paused = false; sfx('back'); if (V.mode === 'duel') endDuel('lose'); else if (isTour() && V.tour) tourForfeit(); else quit(true); }
   }
+  // a move's text. An ultimate's says what it costs, in the story's three bars: in a Versus match, four. Translated first,
+  // because the dictionaries know that sentence only with the three in it
+  const BARS = { en: ['all three bars', 'all 4 squares'], es: ['las tres barras, o una', 'los 4 cuadros, o uno'], zh: ['全部三格', '全部四格'] };
+  V.moveDesc = function (id) {
+    const s = D.abilities[id].desc || '', T = SW.i18n, lang = T && BARS[T.lang] ? T.lang : 'en'; if (!isVs() || s.indexOf(BARS.en[0]) < 0) return s;
+    const out = (T ? T.tr(s) : s).replace(BARS[lang][0], BARS[lang][1]); if (lang !== 'en') T.done.add(out); return out;
+  };
   // a hero's moves for the lists: the kit without its story-only traversal slot. key is the input with any "(when ...)" note removed.
   function moveRows(hero) {
     const h = D.heroes[hero];
     return h.kit.filter((id, i) => D.abilities[id] && !(h.kit.length >= 7 && i === 3)).map(id => {
       const a = D.abilities[id], ult = id === h.ultimate;
-      return { key: String(a.input || '').replace(/\s*\(.*\)\s*/g, '').replace(/ in .*$| awakened$/, '').trim(), name: a.name, cost: ult ? '300' : a.cost ? String(a.cost) : '', long: ult ? '300 energy, or 100 awakened' : a.cost ? a.cost + ' energy' : '', desc: a.desc || '' };
+      return { key: String(a.input || '').replace(/\s*\(.*\)\s*/g, '').replace(/ in .*$| awakened$/, '').trim(), name: a.name, cost: ult ? String(G.enMax()) : a.cost ? String(a.cost) : '', long: ult ? G.enMax() + ' energy, or 100 awakened' : a.cost ? a.cost + ' energy' : '', desc: V.moveDesc(id) };
     });
   }
 
@@ -617,7 +645,7 @@
       } else if (back) { SW.audio.sfx('back'); if (V.step) V.step = 0; else V.phase = 'menu'; }
       else if (ok) {
         SW.audio.sfx('select');
-        if (V.mode === 'rival') { const hero = D.heroOrder[V.pick[0]]; V.duel({ hero, rival: D.heroes[hero].route === 'kael' ? 'nyra' : 'kael', diff: V.diff, title: 'THE CRATER' }); }   // the lead hero of the other road
+        if (V.mode === 'rival') { const hero = D.heroOrder[V.pick[0]]; V.duel({ hero, rival: D.heroes[hero].route === 'kael' ? 'nyra' : 'kael', diff: V.diff, title: 'THE CRATER', versus: true }); }   // the lead hero of the other road
         else if (isArc()) startArcade();
         else if (isSurv()) startSurvival([V.pick[0]]);
         else if (isTour()) startTour(V.pick[0]);
@@ -709,13 +737,14 @@
       const lv = f.bot && V.mode !== 'duel' && V.mode !== 'train' ? DIFF[lvOf(f)] : '', lvw = lv ? SW.textW(SW.i18n ? SW.i18n.tr(lv) : lv) + 5 : 0;
       text(ctx, nm, left ? bx : bx + 190 - lvw, 1, h.color, { align: left ? 'left' : 'right' });   // y 1: clear of the top edge
       if (lv) text(ctx, lv, left ? bx + SW.textW(nm) + 5 : bx + 190, 1, ['#7dffb2', '#c8d0ff', '#ffb347', '#ff5a7a', '#ffe066'][lvOf(f)] || '#8a92b8', { align: left ? 'left' : 'right' });
-      for (let k = 0; k < 3; k++) { const e = SW.clamp((S.energy - k * 100) / 100, 0, 1), ex = left ? bx + k * 34 : bx + 190 - 32 - k * 34; art.rect(ctx, '#05060c', ex - 1, 21, 34, 6); art.rect(ctx, '#22202e', ex, 22, 32, 4); art.rect(ctx, e >= 1 ? h.colorHi : h.color, left ? ex : ex + 32 - Math.round(32 * e), 22, Math.round(32 * e), 4); }
+      const sq = Math.round(G.enMax() / 100), sw = sq > 3 ? 24 : 32;   // one square per 100 energy; four of them take the room of the story's three
+      for (let k = 0; k < sq; k++) { const e = SW.clamp((S.energy - k * 100) / 100, 0, 1), ex = left ? bx + k * (sw + 2) : bx + 190 - sw - k * (sw + 2), ew = Math.round(sw * e); art.rect(ctx, '#05060c', ex - 1, 21, sw + 2, 6); art.rect(ctx, '#22202e', ex, 22, sw, 4); art.rect(ctx, e >= 1 ? h.colorHi : h.color, left ? ex : ex + sw - ew, 22, ew, 4); }
       const aw = SW.clamp(S.awaken / 100, 0, 1), ax = left ? bx + 106 : bx + 4;
       art.rect(ctx, '#05060c', ax - 1, 22, 82, 4); art.rect(ctx, f.p.awakeT > 0 ? h.colorHi : aw >= 1 && SW.frame % 16 < 8 ? '#ffffff' : '#8b5cf6', left ? ax : ax + 80 - Math.round(80 * aw), 23, Math.round(80 * aw), 2);
       if (team3() && !(isSurv() && i === 1)) for (let k = 0; k < 3; k++) art.rect(ctx, k < V.ti[i] ? '#5a2a30' : k === V.ti[i] ? '#f5c542' : '#ffffff', left ? bx + 190 - 8 - k * 9 : bx + 2 + k * 9, 30, 6, 6);   // the team: out, fighting, waiting
       else if (V.mode !== 'train' && V.mode !== 'duel' && !isSurv()) for (let k = 0; k < 2; k++) art.rect(ctx, k < V.wins[i] ? '#f5c542' : '#3a3d55', left ? bx + 190 - 8 - k * 9 : bx + 2 + k * 9, 30, 6, 6);
       else if (V.mode === 'train' && f.cm) text(ctx, 'COMBO  ' + f.cm.hits + (f.cm.hits === 1 ? ' hit  ' : ' hits  ') + Math.round(f.cm.dmg) + ' damage', left ? bx : bx + 190, 40, '#f5c542', { align: left ? 'left' : 'right' });   // last combo taken
-      if (S.energy >= 300 || (f.p.awakeT > 0 && S.energy >= 100)) text(ctx, 'ULTIMATE READY: W + I', left ? bx : bx + 190, 30, SW.frame % 30 < 20 ? '#ffffff' : h.color, { align: left ? 'left' : 'right' });
+      if (S.energy >= G.enMax() || (f.p.awakeT > 0 && S.energy >= 100)) text(ctx, 'ULTIMATE READY: W + I', left ? bx : bx + 190, 30, SW.frame % 30 < 20 ? '#ffffff' : h.color, { align: left ? 'left' : 'right' });
       if (f.frozen > 0) art.rect(ctx, '#bfefff', Math.round(f.p.x - G.cam.x) - 6, Math.round(f.p.y - G.cam.y) - 40, 12, 2);
       if (f.stunT > 0 && V.phase === 'fight') for (let k = 0; k < 3; k++) { const a = SW.frame * 0.25 + k * 2.094; art.rect(ctx, k ? '#ffe066' : '#ffffff', Math.round(f.p.x - G.cam.x + Math.cos(a) * 9) - 1, Math.round(f.p.y - G.cam.y - 40 + Math.sin(a) * 3) - 1, 3, 3); }   // stars circling a stunned fighter
     });
@@ -804,9 +833,9 @@
       text(ctx, 'P1   W A S D move    J attack   K jump   L dash   U skill   I special   O awaken', 36, 161, '#22d3ee');
       text(ctx, 'P2   arrows move      1 attack   2 jump   3 dash   4 skill   5 special   6 awaken', 36, 173, '#ff8a8a');
       text(ctx, '     (P2 uses the number pad, or 7 8 9 0 - = on the top row)', 36, 183, '#8a92b8');
-      text(ctx, 'Ultimate: hold up + special with a full energy bar.  Escape a combo: down + dash.', 36, 196, '#ffffff');
+      text(ctx, 'Ultimate: up + special, all 4 squares (awakened: 1).  Escape a combo: down + dash.', 36, 196, '#ffffff');
       text(ctx, 'Guard: hold down. A guard timed just as the hit lands stuns the attacker.', 36, 208, '#ffe066');
-      text(ctx, 'Energy: land hits or take them. Holding attack + jump charges it slowly.', 36, 220, '#ffffff');
+      text(ctx, 'Energy: land hits or take them (an ultimate gives none). Attack + jump charges it.', 36, 220, '#ffffff');
       text(ctx, 'Throw: attack + dash up close beats a guard. Press them back in time to break free.', 36, 232, '#bfe8ff');
       text(ctx, 'W / S: move    A / D: change    J / Enter: next    Esc: back', W / 2, 250, '#8a92b8', { align: 'center' });
     } else if (V.phase === 'pick') {

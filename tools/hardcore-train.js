@@ -93,7 +93,7 @@
       G.state = f.state; const p = f.p;
       p.x = 260 + (i ? gap : 0); p.y = 14 * 16; p.vx = 0; p.vy = 0; p.onGround = true; p.enter('idle'); p.atk = null; p.castFn = null; p.cd = {}; p.juggle = 0;
       p.invuln = 0; p.iframes = 0; p.awakeT = 0; p.held = null; p.combo = 0; p.comboT = 0; p.airCombo = 0; p.dashCd = 0; p.dashCancel = false; p.connected = false; p.hitSet = new Set();
-      f.state.hp = i ? 99999 : p.hpMax(); p.dead = false; f.state.energy = 300; f.state.awaken = 0; f.stunT = 0; f.burnT = 0; f.frozen = 0;   // the dummy (i = 1) never dies: an ultimate that would KO it still reads its full damage
+      f.state.hp = i ? 99999 : p.hpMax(); p.dead = false; f.state.energy = G.enMax(); f.state.awaken = 0; f.stunT = 0; f.burnT = 0; f.frozen = 0;   // the dummy (i = 1) never dies: an ultimate that would KO it still reads its full damage
       f.shots.length = 0; f.ents.splice(0, f.ents.length, ...f.ents.filter(e => !e.dmg && !(e instanceof SW.Shot)));
       f.hc = { t: 0 }; f.hcLast = null;
     });

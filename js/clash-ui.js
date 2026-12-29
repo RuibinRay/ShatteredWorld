@@ -44,7 +44,7 @@
     const h = D.heroes[f.hero]; let y = 50;
     rowsOf(f.hero).forEach(id => {
       const a = D.abilities[id], k = kind(f.hero, slotOf(f.hero, id)); if (k) { put(ctx, big(k), 54, y - 3); text(ctx, WORD[k], 74 + SW.textW(a.name) + 8, y, TINT[k][1]); }
-      y += 9 + SW.wrap(a.desc || '', W - 74 - 12).length * 8 + 3;
+      y += 9 + SW.wrap(V.moveDesc(id), W - 74 - 12).length * 8 + 3;
     });
     const name = h.name.toUpperCase(), who = 'PLAYER 1   -   ' + h.title + '   -   ' + h.element, w = ringW(false); if (22 + SW.textW(name) * 2 + SW.textW(who) < W - 24 - w) ring(ctx, W - 12 - w, 12, false);
   }

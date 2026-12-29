@@ -842,8 +842,8 @@ of all fifteen: recordings/crazy-maps-sheet.png (outside the repository).
 ## Awakening in Versus (`js/vsawaken.js`)
 
 In Versus an awakening (O) now holds one ultimate: the ultimate plays out, then the hero goes back to normal (or the
-awakening runs out of time first, as before). While awakened an ultimate costs much less than 300 energy, so one
-awakening used to hold several. The label "One ultimate left" shows under the awakened fighter's bars. The awaken meter
+awakening runs out of time first, as before). While awakened an ultimate costs one square (100 energy) instead of all four, so
+one awakening used to hold several. The label "One ultimate left" shows under the awakened fighter's bars. The awaken meter
 also fills at half the rate per hit (taken or landed) in Versus. Training's endless mode is unchanged, and so is the
 story. Tested in bot matches: the awakening ends the frame after its ultimate; in one sample the meter gained 0.41 per
 point of damage against 0.61 before.
@@ -1014,7 +1014,7 @@ would even the rest out.
 
   Their splash art is in `assets/bg` like everyone else's; the prompts are in `tools/higgsfield-heroes4.json` (same two commands
   as above, with that manifest).
-- **Ultimates for everyone:** hold W and press I with a full energy bar (all three segments), or with one segment while awakened.
+- **Ultimates for everyone:** hold W and press I with a full energy bar (all three segments, in Versus four), or with one segment while awakened.
   Each hero has its own sequence: lightning storm, screen-wide cut, wolf pack, deep freeze and shatter, stone dragons and rock pillars,
   meteor rain, twin giant tornadoes, a floor of lava geysers, a carpet of bombs, a flurry of teleporting cuts.
   In the story, awakening and the ultimate arrive with the Act 1 boss memory.
@@ -1050,11 +1050,15 @@ would even the rest out.
   (or 7 8 9 0 - = on the top row) for attack, jump, dash, skill, special, awaken.
   Versus has its own energy rules: energy comes mainly from landing hits (and from being hit), and holding attack + jump
   charges it at about half the story's speed. The menu's "Energy gain" row sets Slow / Normal / Fast.
+  **Four squares, not three:** an ultimate takes all four, or one while awakened. A fighter who is hit by an ultimate gets nothing
+  from it: until it is over neither the energy bar nor the awakening bar moves. The story keeps three squares and its own rules,
+  in its duels too. `SW.game.enMax()` is how much a full bar holds right now, 300 or 400: code that fills, spends or draws the
+  bar asks it.
   A perfect block (guard in the last few frames before a hit lands) stuns the attacker: one second for a direct blow,
   half a second for a projectile or summon. A stunned fighter cannot move or escape. Ultimates cannot be interrupted.
   Bots turn a well-timed guard into a perfect block 10% / 25% / 45% of the time on Easy / Normal / Hard, and never twice
   within three seconds (it was 15 / 40 / 70% with no gap, which made Hard bots stun-lock the player).
-  The numbers are at the top of `js/versus.js` (`GAIN`, `PASSIVE`, `CHARGE`, `HIT_*`, `STUN_*`, `BOT_PERFECT`).
+  The numbers are at the top of `js/versus.js` (`SQUARES`, `GAIN`, `PASSIVE`, `CHARGE`, `HIT_*`, `STUN_*`, `BOT_PERFECT`).
   **Training: Your hero / Dummy hero** in its pause menu switch either fighter on the spot (left / right; locked heroes are skipped).
   **Training** is the third Versus mode: no timer and no knock-outs, both fighters heal when left alone, the player has
   endless energy, and the hero's moves are listed on screen. The dummy can stand still, guard, attack every two seconds

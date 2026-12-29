@@ -61,10 +61,11 @@
   V.update = function () { const out = _vu.apply(this, arguments); if (V.f) V.f.forEach(f => { if (f && f.p && HC.is(f)) { track(f); slips(f); } }); return out; };
 
   // ---------- the bar: not saved for the ultimate while skills are still unused ----------
+  const nearly = f => f.state.energy >= SW.game.enMax() - 100;   // one square short of an ultimate
   const _sav = HC.saving;
   // (with the opponent in killing range the bar IS kept: every point goes to the ultimate that ends the round)
-  // (charging fills 100 in about 90 frames, so the unused skills still go out first while the bar is under 200)
-  if (_sav) HC.saving = function (f) { if (killing(f)) { if (unused(f).length && f.state.energy < 200) return false; return !HC.ultReady(f); } if (mine(f) && unused(f).length) return false; return _sav.apply(this, arguments); };
+  // (charging fills 100 in about 90 frames, so the unused skills still go out first while more than one square is missing)
+  if (_sav) HC.saving = function (f) { if (killing(f)) { if (unused(f).length && !nearly(f)) return false; return !HC.ultReady(f); } if (mine(f) && unused(f).length) return false; return _sav.apply(this, arguments); };
 
   // ---------- spending: a skill already used this round goes out only if the bar still pays for the next unused one ----------
   // (js/hardcore-skill.js asks this before each move it throws: before this, Gale threw Wind Blade over and over and never
@@ -122,7 +123,7 @@
       const o = foe(f);
       if (o && (o.stunT > 4 || !FREE[o.p.state] || !o.p.onGround)) { r = 'X'; f.nk && (f.nk.kill = (f.nk.kill || 0) + 1); }
     }
-    if (mine(f) && !boss(f) && typeof r === 'string' && r.length >= 3 && !/[XFT]/.test(r) && !(killing(f) && f.state.energy >= 200)) r = pick(f, r);
+    if (mine(f) && !boss(f) && typeof r === 'string' && r.length >= 3 && !/[XFT]/.test(r) && !(killing(f) && nearly(f))) r = pick(f, r);
     return _start.call(this, f, r);
   };
 
@@ -162,7 +163,7 @@
       if (ht < 0) { const want = bestRange(m, c.adx); if (want > 0 && Math.abs(c.adx - want) > 10) { k[c.adx > want ? c.to : c.away] = true; c.say && c.say('INTO ULTIMATE RANGE'); return true; } }
       return false;
     }
-    if (c.adx > 100 && c.th.t > 24) return charge(f, k, c, 300, 'CHARGE FOR THE KILL');
+    if (c.adx > 100 && c.th.t > 24) return charge(f, k, c, SW.game.enMax(), 'CHARGE FOR THE KILL');
     const wall = c.away === 'left' ? p.x < 50 : p.x > V.zone.pw - 50;
     if (!wall && c.th.t > 16 && FREE[q.state] && Math.abs(q.vx || 0) < 3) { k[c.away] = true; if (c.adx < 70 && V.t % 2) k.dash = true; c.say && c.say('BACK OFF - CHARGE FOR THE KILL'); return true; }
     return false;
@@ -170,7 +171,7 @@
   const h = f => f.hc || (f.hc = {});
   // once it starts charging for something, it charges until it can pay for it (unless the opponent comes close or attacks)
   function charge(f, k, c, to, why) {
-    const n = f.nk; n.chgTo = Math.min(300, to); n.chgWhy = why;
+    const n = f.nk; n.chgTo = Math.min(SW.game.enMax(), to); n.chgWhy = why;
     k.attack = true; k.jump = true; c.say && c.say(why); return true;
   }
   function charging(f, k, c) {
@@ -182,7 +183,7 @@
     const n = f.nk; if (!n || !n.live) return false;
     if (charging(f, k, c)) return true;
     const un = unused(f);
-    if (killing(f) && (HC.ultReady(f) || !un.length || f.state.energy >= 200)) return kill(f, o, k, c);
+    if (killing(f) && (HC.ultReady(f) || !un.length || nearly(f))) return kill(f, o, k, c);
     if (!un.length) return false;
     const p = f.p, q = o.p, S = f.state, cd = p.cd || {}, M = MD[f.hero] || {};
     if (n.last !== undefined && V.t - n.last < KIT.gap) return false;
@@ -211,7 +212,7 @@
     if (!ready.length) {
       // an unused skill off cooldown that the bar cannot pay for: charge for it (all of them on cooldown: play on)
       if (!un.some(t => !(cd[SLOT[t]] > 0))) return false;
-      if (adx > 100 && c.th.t > 24 && S.energy < 300) return charge(f, k, c, Math.max(...un.filter(t => !(cd[SLOT[t]] > 0)).map(t => costOf(f.hero, t))) + 5, 'CHARGE FOR ' + un.join(' '));
+      if (adx > 100 && c.th.t > 24 && S.energy < SW.game.enMax()) return charge(f, k, c, Math.max(...un.filter(t => !(cd[SLOT[t]] > 0)).map(t => costOf(f.hero, t))) + 5, 'CHARGE FOR ' + un.join(' '));
       // too close to charge: back off to where it can (not into a wall, and not while the opponent is coming in fast)
       const wall = c.away === 'left' ? p.x < 50 : p.x > V.zone.pw - 50;
       if (!wall && c.th.t > 16 && FREE[q.state] && Math.abs(q.vx || 0) < 3) { k[c.away] = true; if (adx < 70 && V.t % 2) k.dash = true; c.say && c.say('BACK OFF TO CHARGE'); return true; }

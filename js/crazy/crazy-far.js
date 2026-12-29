@@ -155,7 +155,7 @@
       for (const f of CZ.fightersF()) {
         const p = f.p;
         if (Math.abs(p.x - sx) > SPOT_R || p.state === 'ult') continue;
-        f.state.energy = Math.min(300, f.state.energy + SPOT_GAIN);
+        f.state.energy = Math.min(SW.game.enMax(), f.state.energy + SPOT_GAIN);
         if (s.ct % 6 === 0) CZ.part({ x: p.x + rnd(-8, 8), y: p.y - rnd(4, 30), vx: 0, vy: -0.7, life: 20, max: 20, col: DANCE[(s.ct / 6 | 0) % 5], s: 1 });
       }
     },

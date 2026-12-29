@@ -266,7 +266,7 @@
   // out of reach, b step away
   function cls(c) { const s = c.q.state; return !c.q.onGround ? 'a' : s === 'guard' ? 'g' : s === 'charge' ? 'c' : s === 'dash' ? 'd' : 'n'; }
   function plans(f, o, c) {
-    const L = ['Y', 'w', 'v', 'n']; if (c.gap <= 8) L.push('S'); if (c.adx <= 40) L.push('T'); if (c.adx > 70 && c.S.energy < 260) L.push('c'); if (!c.wall && c.adx < 120) L.push('b');
+    const L = ['Y', 'w', 'v', 'n']; if (c.gap <= 8) L.push('S'); if (c.adx <= 40) L.push('T'); if (c.adx > 70 && c.S.energy < G.enMax() - 40) L.push('c'); if (!c.wall && c.adx < 120) L.push('b');
     for (let n = 0; n < 5; n++) if (ready(f, n) && lands(f, n, c.adx) >= 0) L.push(String(n));
     if (HC.ultReady(f) && c.adx < 220) L.push('X'); return L;
   }
@@ -311,7 +311,7 @@
     if (a === 'S') { if (!near) { k[c.to] = true; if (adx > 88 && p.dashCd <= 0) tap(f, k, 'dash'); say(f, 'GO IN'); return; } if (!c.face) { k[c.to] = true; return; } pl.until = V.t; go(f, k, route(f, o, 0), 26, 0, 'STRING'); return; }
     if (a === 'T') { if (adx > 30) { k[c.to] = true; if (adx > 92 && p.dashCd <= 0) tap(f, k, 'dash'); say(f, 'IN FOR A THROW'); return; } if (!c.face) { k[c.to] = true; return; } pl.until = V.t; go(f, k, 'T', 8, 0, 'THROW'); return; }
     if (a === 'Y') { k[c.to] = true; if (adx < 110 && t < 40) tap(f, k, 'jump'); say(f, 'JUMP IN'); return; }
-    if (a === 'c') { if (S.energy >= 290 || adx < 60) { pl.until = V.t; return; } k.attack = true; k.jump = true; say(f, 'CHARGE'); return; }
+    if (a === 'c') { if (S.energy >= G.enMax() - 10 || adx < 60) { pl.until = V.t; return; } k.attack = true; k.jump = true; say(f, 'CHARGE'); return; }
     if (a === 'b') { if (c.wall) { pl.until = V.t; return; } k[c.away] = true; if (t < 2 && p.dashCd <= 0) tap(f, k, 'dash'); say(f, 'STEP AWAY'); return; }
     // wait: hold the distance where its blows fall short and ours do not have far to go
     const want = a === 'v' ? 128 : c.reach + 34; if (adx > want + 10) k[c.to] = true; else if (adx < want - 10 && !c.wall) k[c.away] = true; else if (!c.face) k[c.to] = true; say(f, 'WATCH');

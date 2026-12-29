@@ -28,7 +28,7 @@
   // ---------- reading the measured table ----------
   const idOf = (hero, tk) => { const h = HR[hero]; if (!h) return null; return tk === 'U' ? h.kit[0] : tk === 'u' ? h.kit[1] : tk === 'I' ? h.kit[2] : tk === 'i' ? (BURST[hero] || {}).id : tk === 'O' ? (SIG[hero] || {}).id : tk === 'X' ? h.ultimate : tk === 'M' ? h.mode : null; };
   const nameOf = (hero, tk) => { const id = idOf(hero, tk), a = id && A[id]; return a ? a.name : ({ U: 'U', u: 'S+U', I: 'I', i: 'S+I', O: 'W+O', X: 'W+I', M: 'S+O' })[tk]; };
-  const costOf = (hero, tk) => { if (tk === 'X') return 300; if (tk === 'O') return SIGCOST; if (tk === 'i') return 100; const id = idOf(hero, tk), a = id && A[id]; return a && a.cost !== undefined ? a.cost : ({ U: 25, u: 50, I: 50, M: 100 })[tk] || 0; };
+  const costOf = (hero, tk) => { if (tk === 'X') return SW.game.enMax(); if (tk === 'O') return SIGCOST; if (tk === 'i') return 100; const id = idOf(hero, tk), a = id && A[id]; return a && a.cost !== undefined ? a.cost : ({ U: 25, u: 50, I: 50, M: 100 })[tk] || 0; };
   // frames until move m hits a target standing dx px ahead (-1: it does not reach there)
   function hitT(m, dx) {
     if (!m || !m.g) return -1;
@@ -50,7 +50,7 @@
     if (tk !== 'X' && HC.saving && (HC.saving(f) || (HC.ultReady(f) && !(p.awakeT > 0)))) return false;   // the bar is kept for the ultimate (js/hardcore.js, the ultimate plan)
     if (HC.spendOk && !HC.spendOk(f, tk)) return false;   // (js/nightmare-kit.js: the bar goes to the skills not used yet this round)
     if (!m && tk !== 'M') return false;
-    if (tk === 'X') return S.energy >= 300 || (p.awakeT > 0 && S.energy >= 100);
+    if (tk === 'X') return S.energy >= SW.game.enMax() || (p.awakeT > 0 && S.energy >= 100);
     if (tk === 'O' && !SIG[f.hero]) return false;
     if (tk === 'M') return !!(HR[f.hero] && HR[f.hero].mode) && !(p.modeT > 0) && S.energy >= costOf(f.hero, 'M');
     return S.energy >= costOf(f.hero, tk) && !(cd[SLOT[tk]] > 0);
@@ -190,7 +190,7 @@
       }
       case 'far': {   // open (stunned, reeling) but too far to run in before it recovers
         if (!KS.ranged || !HC.FREE[p.state] || !p.onGround) return false;
-        const b = pickGround(f, c.adx, c.openT - 2, { ult: f.state.energy >= 300 });
+        const b = pickGround(f, c.adx, c.openT - 2, { ult: f.state.energy >= SW.game.enMax() });
         if (!b) return false;
         if (!c.facing) { k[c.to] = true; return true; }
         return press(f, k, b.tk, h, 'PUNISH FROM RANGE', c.say, 6);

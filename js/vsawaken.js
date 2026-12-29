@@ -1,8 +1,8 @@
 'use strict';
 // Shattered Worlds — awakening (O) in Versus. Loaded after versus.js; only wraps V.update and V.draw.
 //   An awakening lasts until its time runs out or until the hero has used one ultimate in it, whichever comes first:
-//   the ultimate plays out, then the hero goes back to normal. (While awakened an ultimate costs much less than
-//   300 energy, so one awakening used to hold several.)
+//   the ultimate plays out, then the hero goes back to normal. (While awakened an ultimate costs one square
+//   instead of all four, so one awakening used to hold several.)
 //   The awaken meter fills at half its old rate in Versus (from hits taken and hits landed alike).
 //   Training's endless mode keeps its full meter. The story is untouched.
 (function () {
@@ -38,7 +38,7 @@
       const left = Math.max(0, AW.ults - (p.vsUlts || 0)), h = SW.data.heroes[f.hero];
       if (!left) return;   // used: it plays out, then the awakening ends
       const x = i === 0 ? 8 : SW.W - 8;
-      SW.text(ctx, left === 1 ? 'One ultimate left' : left + ' ultimates left', x, 36, h ? h.colorHi : '#ffffff', { align: i === 0 ? 'left' : 'right' });
+      SW.text(ctx, left === 1 ? 'One ultimate left' : left + ' ultimates left', x, V.mode === 'train' ? 36 : 38, h ? h.colorHi : '#ffffff', { align: i === 0 ? 'left' : 'right' });
     });
   };
 })();

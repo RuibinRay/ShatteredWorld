@@ -32,12 +32,12 @@
   TT.ready = function (gap, o) {
     o = o || {}; const [a, b] = V.f, mid = V.zone.pw / 2, L = o.x === undefined ? mid - gap / 2 : o.x;
     I.raw = {}; [a, b].forEach((f, i) => {
-      const p = f.p; f.state.energy = 300; f.state.awaken = 100; p.vsUlts = 0; f.thrownT = undefined; if (f.heldBy) { f.heldBy.gone = true; f.heldBy = null; } p.cd = {}; p.modeT = 0; if (!(o.awake && !i)) p.awakeT = 0; p.dead = false; p.enter('idle'); p.pose = null; p.castFn = null; p.atk = null; p.iframes = 0; p.invuln = 0; p.juggle = 0; p.combo = 0; p.vx = p.vy = 0; p.y = 14 * 16; p.onGround = true;
+      const p = f.p; f.state.energy = G.enMax(); f.state.awaken = 100; p.vsUlts = 0; f.thrownT = undefined; if (f.heldBy) { f.heldBy.gone = true; f.heldBy = null; } p.cd = {}; p.modeT = 0; if (!(o.awake && !i)) p.awakeT = 0; p.dead = false; p.enter('idle'); p.pose = null; p.castFn = null; p.atk = null; p.iframes = 0; p.invuln = 0; p.juggle = 0; p.combo = 0; p.vx = p.vy = 0; p.y = 14 * 16; p.onGround = true;
       p.x = i ? L + gap : L; p.face = i ? -1 : 1; f.shots.length = 0; f.stunT = 0; f.frozen = 0; f.burnT = 0; f.sk = null; ['thSwap', 'thMute', 'thSleep', 'thSlow', 'thRead'].forEach(k => { f[k] = 0; });
       G.state = f.state; f.state.hp = p.hpMax(); });
     if (o.awake) { const p = a.p; p.awakeT = p.awakeMax = 900; }
     fx.list.length = 0; G.hitstop = 0; G.cam.x = Math.max(0, mid - SW.W / 2); for (let i = 0; i < 6; i++) G.tick();
-    a.state.energy = 300; b.state.energy = 300; a.p.cd = {};
+    a.state.energy = b.state.energy = G.enMax(); a.p.cd = {};
   };
   // one blow from fighter b on fighter a, thrown in b's own turn as a real blow is
   TT.strike = (b, a, dmg, o) => b.shots.push({ calm: true, x: b.p.x, y: b.p.y, update() { this.gone = true; N.hit(a.p.x - 8, a.p.y - 28, 16, 24, dmg, Object.assign({ kx: b.p.face * 2, ky: 0, stun: 20, srcX: b.p.x }, o)); }, draw() {} });

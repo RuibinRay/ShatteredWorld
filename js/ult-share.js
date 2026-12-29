@@ -30,6 +30,12 @@
     const u = a.u55;
     return u && u.p === a.p && u.done && V.t - u.end < 60 && !(atk && atk.src) ? u : null;
   }
+  // is this blow of fighter a's part of an ultimate: thrown while it runs, or left behind by it? Versus asks before it fills the
+  // bars of the one who is hit (js/versus.js). The ultimate ends some moments before V.update below closes its record
+  U.of = function (a, atk) {
+    if (a.p.state === 'ult') return true;
+    const u = a.u55; return !!(u && u.p === a.p && (!u.done || V.t - u.end < 60) && !(atk && atk.src));
+  };
   const _th = P.takeHit;
   P.takeHit = function (atk, g) {
     if (!live()) return _th.apply(this, arguments);
