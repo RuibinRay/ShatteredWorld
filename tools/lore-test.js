@@ -150,13 +150,17 @@
       return x1 < 0 ? '' : [x0, y0, x1, y1].map(v => Math.round(v / k)).join(' ');
     };
     const page = (where) => { G.render(); const a = shot(); S.draw(G.ctx); const d = apart(a, shot()); n++; if (d) no(where, 'something lies over the page, in the field', d); };
-    [['pvp', 0], ['pvp', 1], ['cpu', 0], ['bvb', 1], ['train', 0], ['arcade', 0], ['surv', 0], ['tour', 0]].forEach(([mode, step], m) => ids.forEach(id => {
-      if (m && ids.indexOf(id) % 5) return; const ix = D.heroOrder.indexOf(id), w = lang + ' ' + mode + ' ' + step + ' ' + id;
-      V.open(G); V.mode = mode; V.fmt = 0; V.phase = 'pick'; V.step = step; V.pick = step ? [3, ix] : [ix, 3]; V.t = 99; G.tick(); G.tick();
-      press('map'); if (!S.open || S.from !== 'vs' || S.hero !== id) { no(w, 'M does not open the page'); S.open = false; return; }
-      page(w + ' story'); press('confirm'); page(w + ' map'); press('pause'); press('pause'); if (S.open) { no(w, 'Esc does not close the page'); S.open = false; }
-      if (V.phase === 'pick' && CU && CU.on) { G.render(); const a = shot(); CU.on = false; G.render(); CU.on = true; if (!apart(a, shot())) no(w, 'hero select has lost the marks of the skill kinds'); }
+    // the modes, as the game's own menu goes through them; in those with two choices the second one too, and in fights the teams of three
+    const modes = []; V.open(G); V.mode = 'pvb'; for (G.tick(); modes.indexOf(V.mode) < 0 && modes.length < 40; press('right')) modes.push(V.mode); if (modes.length < 8) no('the menu shows only these modes:', modes.join(' '));
+    const ways = []; modes.forEach(m => (/^(pvb|pvp|bvb)$/.test(m) ? [[0, 0], [0, 1], [1, 0], [1, 1]] : m === 'train' ? [[0, 0], [0, 1]] : [[0, 0]]).forEach(([fmt, step]) => ways.push([m, fmt, step])));
+    ways.forEach(([mode, fmt, step], k) => ids.forEach((id, i) => {
+      if (k && i % 5) return; const ix = D.heroOrder.indexOf(id), w = [lang, mode, fmt ? '3 vs 3' : '1 vs 1', step ? 'second choice' : 'first choice', id].join(' ');
+      V.open(G); V.mode = mode; V.fmt = fmt; V.entry = 0; G.tick(); G.tick(); press('confirm'); if (V.phase !== 'pick') { no(w, 'J does not lead to hero select but to', V.phase); return; }
+      V.step = step; V.pick = step ? [3, ix] : [ix, 3]; G.tick(); press('map'); if (!S.open || S.from !== 'vs' || S.hero !== id) { no(w, 'M does not open the page'); S.open = false; return; }
+      page(w + ' story'); press('confirm'); page(w + ' map'); press('pause'); press('pause'); if (S.open || V.phase !== 'pick') { no(w, 'Esc does not lead back to hero select'); S.open = false; return; }
+      if (CU && CU.on) { G.render(); const a = shot(); CU.on = false; G.render(); CU.on = true; if (!apart(a, shot())) no(w, 'hero select has lost the marks of the skill kinds'); }
     }));
+    LT.modes = modes; V.fmt = 0; V.mode = 'pvb'; V.phase = 'menu';
     setLang('en'); return n;
   };
 
