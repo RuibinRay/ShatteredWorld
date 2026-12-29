@@ -317,9 +317,12 @@
     yield* say(S, h, o.line, { shot: false, cps: 12, hold: 10 });
   }
   // ---- bout 1: the tide against the wall
-  MV.scene('e8_d_bout1', function* (S) {
+  // (every bout is played in story mode, js/story/ch08.js: `last` shows only the end of it, after your own fight)
+  const bout1 = function* (S, last) {
     const A = arena(S, { fade: 8, music: 'battle', pose: { sen: 'cross', isolde: 'cross' } }), c = A.c, g = A.g, na = c.nami, al = c.aldric;
     na.x = RL; na.face = 1; al.x = RR; al.y = g; al.z = 0; al.scale = 1; al.face = -1; al.team = 'e'; al.noAim = true; c.herald.x = 392; c.herald.z = -1.4; c.herald.face = -1; c.boy.x = 62;
+    if (last) { S.pose(na, 'guard'); S.pose(al, 'guard'); na.x = 214; al.x = 252; }
+    else {
     S.pose(na, 'guard'); S.pose(al, 'guard'); S.frame([na, al], { frames: 0, zmax: 2.5 }); S.camTo(S.cam.x, S.cam.y, 2.6, 80, 'lin'); yield 40;
     // she knows a wall when she sees one: a shark of water first, and it bursts on the gold
     S.pose(na, 'cast', 0); S.aura(na, SEA8, 26); S.sfx('charge'); yield 20; S.pose(na, 'cast', 1); S.sfx('swing');
@@ -337,6 +340,7 @@
     { const x0 = na.x, x1 = al.x + 26; for (let i = 1; i <= 20; i++) { const x = x0 + (x1 - x0) * i / 20; fx.spark(x, g - 3, SEA8, 2, 1.2); if (i % 4 === 0) fx.dust(x, g, 1, 1); yield 1; } na.x = x1; }
     na.face = -1; fx.ring(na.x, g, SEA8, 3, 26, 14); fx.spark(na.x, g - 14, ICE8, 12, 2.4); S.tween(na, { alpha: 1 }, 6, 'lin'); yield 6;
     S.pose(na, 'a3', 0); yield 5; S.pose(na, 'a3', 1); S.sfx('swing'); fx.slash(al.x + 8, g - 24, -1, 3, SEA8, 34); S.hit(al, { col: SEA8, heavy: true, shake: 6, stop: 8 }); S.pose(al, 'stagger'); A.deepStand.cheer = 1; S.pose(c.rook, 'cheer'); yield 26;
+    }
     // at the rail: his knuckles are crackling
     S.shot(c.kael, 3.0, 0, 8); S.pose(c.kael, 'fist'); handSpark(S, c.kael, 50); S.sfx('zap'); yield 46; S.pose(c.kael, 'idle'); A.deepStand.cheer = 0; S.pose(c.rook, 'idle');
     // then the knight begins to turn, and does not stop: she gives ground, step, step, step
@@ -351,7 +355,9 @@
     S.pose(al, 'kneelup'); yield 16; S.pose(al, 'rise', 1); yield 12; S.pose(al, 'idle'); fx.ring(na.x, g, OATH8, 4, 34, 30); S.sfx('charge'); yield 20; fx.ring(na.x, g, OATH8, 3, 26, 24);
     yield* finish(S, al, na, { col: OATH8, kd: 18, line: '惯例，守住了。', fx: () => S.lightning(na.x, OATH8) });
     ended('namialdric', na, al); yield 20; S.flash('#fff', 8); yield 8;
-  });
+  };
+  MV.scene('e8_d_bout1', function* (S) { yield* bout1(S); });
+  MV.scene('e8_d_bout1_end', function* (S) { yield* bout1(S, true); });
 
   // =================================================================== after bout 1; Surface chooses
   MV.scene('e8_e_after1', function* (S) {
@@ -474,13 +480,15 @@
     S.pose(is, 'hurt'); S.aura(is, '#ff8a3a', 40); fx.spark(is.x + 4, g - 20, '#ff8a3a', 8, 1); S.sfx('hit'); yield 16;
     S.pose(py, 'stagger'); S.aura(py, '#bfe9ff', 40); fx.spark(py.x - 4, g - 22, '#bfe9ff', 8, 1); S.sfx('hit'); yield 30;
     py.face = -1; is.face = 1; S.pose(py, 'guard'); S.pose(is, 'guard'); yield 24;
-    // 3. they close and trade
-    yield* S.clash(py, is, 6, { endA: 'guard', endB: 'guard' });
-    yield 16;
-    // 3b. on the ground, slowly: they circle each other, Isolde passing behind, Pyra in front, until each stands on her own side again
-    S.frame([py, is], { frames: 30, zmax: 2.3 }); S.fork(function* () { yield 60; S.frame([py, is], { frames: 90, zmax: 2.4 }); });
-    { const pt = RL - 24, it = RL + 30; S.go(py, pt, 0.62, 'walk'); yield* lane(S, is, it, 0.6, 'walk', null, { near: 16 }); while (Math.abs(py.x - pt) > 0.5) yield 1; }
-    py.face = 1; is.face = -1; S.pose(py, 'guard'); S.pose(is, 'guard'); S.sfx('swing'); yield 24;
+    yield* S.close(6);
+  });
+  // (played: they close and trade, js/story/ch08.js)
+  MV.scene('e8_f3_fight2', function* (S) {
+    const A = arena(S, { fade: 8, music: 'battle', pose: { nami: 'cross', sen: 'cross' } }), c = A.c, g = A.g;
+    const py = c.pyra, is = c.isolde; py.x = RL - 10; py.face = 1; is.x = RR - 12; is.y = g; is.z = 0; is.scale = 1; is.face = -1; is.team = 'e'; is.noAim = true;
+    c.herald.x = 392; c.herald.z = -1.4; c.herald.face = -1; c.boy.x = 62; c.boy.face = 1;
+    let down = true; S.fork(function* () { while (down) { if (is.pose === 'fallen' || is.pose === 'prone') S.pose(is, 'kneeldown'); yield 1; } });
+    py.x = RL - 24; is.x = RL + 30; S.pose(py, 'guard'); S.pose(is, 'guard'); S.frame([py, is], { frames: 0, zmax: 2.4 }); yield 24;
     // 4. Isolde's sweep: the floor freezes under Pyra
     S.frame([py, is], { frames: 10, zmax: 2.2 }); S.pose(is, 'dash'); S.sfx('dash'); { const x0 = is.x, x1 = Math.min(is.x - 4, py.x + 36); for (let i = 1; i <= 10; i++) { is.x = x0 + (x1 - x0) * i / 10; if (i % 2 === 0) fx.ghost && fx.ghost(SW.mvSheet(is.sheet, 'dash') || is.sheet, 'dash', 0, is.x, is.y, true); yield 1; } }
     is.face = -1; S.pose(is, 'sweep', 0); yield 6; S.pose(is, 'sweep', 1); S.sfx('swing'); fx.slash(py.x + 8, g - 8, -1, 2, '#bfe9ff', 30); yield 2;
@@ -592,9 +600,11 @@
     S.scoreboard.hide(); drum(S, 228); S.frame([c.sen, c.brakk], { frames: 0, zmax: 2.8 }); S.pose(c.sen, 'guard'); S.pose(c.brakk, 'guard'); yield 30; S.flash('#fff', 8); yield 8;
   });
   // ---- bout 3: the blossom and the mountain
-  MV.scene('e8_i_bout3', function* (S) {
+  const bout3 = function* (S, last) {
     const A = arena(S, { fade: 8, music: 'battle', pose: { nami: 'cross', isolde: 'cross', aldric: 'cross' } }), c = A.c, g = A.g, sen = c.sen, br = c.brakk;
     sen.x = RL; sen.face = 1; br.x = RR + 4; br.face = -1; br.team = 'e'; br.noAim = true; c.herald.x = 392; c.herald.z = -1.4; c.herald.face = -1; c.boy.x = 62;
+    if (last) { sen.x = RR + 4; br.x = 212; S.pose(br, 'guard'); }
+    else {
     S.pose(sen, 'guard'); S.pose(br, 'guard'); S.frame([sen, br], { frames: 0, zmax: 2.4 }); yield 40;
     // the mountain swings, and the blossom is not there: three times, all the way across the ring
     for (let k = 0; k < 3; k++) { const an = ['a1', 'a4', 'a2'][k]; S.pose(br, an, 0); S.sfx('charge'); yield 14; S.pose(br, an, 1); S.sfx('heavy'); S.shake(k ? 6 : 4, 12); fx.slash(sen.x + 6, g - 22, -1, 2, '#c8a878', 34); fx.debris(sen.x + 4, g - 4, '#8a7a66', 4);
@@ -607,12 +617,15 @@
     // one stroke
     S.frame([sen, br], { frames: 6, zmax: 2.3, ease: 'out' }); S.speedLines(true, PINK8); { const x0 = sen.x, x1 = RR + 4; S.pose(sen, 'dash'); S.sfx('dash'); for (let i = 1; i <= 8; i++) { sen.x = x0 + (x1 - x0) * i / 8; ghost(sen, 'dash'); fx.spark(sen.x - 6, g - 20 + (i % 3) * 4, PINK8, 2, 1); yield 1; } }
     S.pose(sen, 'a2', 1); S.impact(3); S.sfx('swing'); S.sfx('perfect'); fx.slash(br.x, g - 24, 1, 2, PINK8, 46); fx.spark(br.x, g - 24, '#ffe6ee', 18, 3.2); S.speedLines(false); S.freeze = 10; yield 24;
+    }
     // nothing; and then the mountain's knee
     S.frame([sen, br], { frames: 0, zmax: 2.5 }); S.pose(sen, 'a2', 2); yield 44; S.hit(br, { col: PINK8, heavy: true, shake: 8, stop: 10 }); S.pose(br, 'kneeldown'); S.sfx('heavy'); fx.dust(br.x, g, 5, 1); S.shake(5, 16); A.deepStand.cheer = 1; S.pose(c.rook, 'cheer'); yield 34;
     sen.face = -1; S.pose(sen, 'idle'); S.shot(sen, 2.8, 0, -8);
     yield* say(S, sen, '一笔，足矣。', { shot: false, cps: 9, hold: 10 });
     ended('senbrakk', sen, br); yield 10; S.flash('#fff', 8); yield 8;
-  });
+  };
+  MV.scene('e8_i_bout3', function* (S) { yield* bout3(S); });
+  MV.scene('e8_i_bout3_end', function* (S) { yield* bout3(S, true); });
 
   // =================================================================== after bout 3; the Sky chooses the tired man
   MV.scene('e8_j_after3', function* (S) {
@@ -695,12 +708,12 @@
     S.scoreboard.hide(); drum(S, 228); S.frame([sen, c.nyra], { frames: 0, zmax: 2.8 }); S.pose(c.nyra, 'guard'); yield 30; S.flash('#fff', 8); yield 8;
   });
   // ---- bout 4: one verse, and a tired man
-  MV.scene('e8_k_bout4', function* (S) {
+  const bout4 = function* (S, last) {
     const A = arena(S, { fade: 8, music: 'boss', pose: { nami: 'cross', isolde: 'cross', aldric: 'cross', brakk: 'cross' } }), c = A.c, g = A.g, sen = c.sen, ny = c.nyra;
     sen.x = RL; sen.face = 1; ny.x = RR; ny.y = g; ny.z = 0; ny.scale = 1; ny.face = -1; ny.team = 'e'; ny.noAim = true; c.herald.x = 392; c.herald.z = -1.4; c.herald.face = -1; c.boy.x = 97;
     S.pose(sen, 'guard'); S.pose(ny, 'guard'); S.frame([sen, ny], { frames: 0, zmax: 2.5 }); yield 36;
     // she sings while she fights: the blade's low note climbs
-    yield* trade(S, sen, ny, 6, PINK8, ICE8); yield 12;
+    if (!last) { yield* trade(S, sen, ny, 6, PINK8, ICE8); yield 12; }
     // his hand, before the draw
     S.shot(sen, 3.0, 0, 8); S.pose(sen, 'guard'); sen.tremble = 1; yield 40; sen.tremble = 0;
     // the draw: she has heard it before it leaves the sheath, and she is over him
@@ -717,7 +730,9 @@
     S.frame([sen, ny], { frames: 0, zmax: 2.4 }); yield 14;
     yield* finish(S, ny, sen, { col: ICE8, kd: 26, line: '安静。诗已唱完。' });
     ended('sennyra', sen, ny); yield 20; S.flash('#fff', 8); yield 8;
-  });
+  };
+  MV.scene('e8_k_bout4', function* (S) { yield* bout4(S); });
+  MV.scene('e8_k_bout4_end', function* (S) { yield* bout4(S, true); });
 
   // =================================================================== the score, the laugh, the last of Deepline
   MV.scene('e8_l_end', function* (S) {
