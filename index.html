@@ -25,11 +25,15 @@
 // This stands in the page, not in a file of its own, so that it cannot get lost itself.
 (() => {
   if (location.protocol === 'file:') return;   // opened straight from disk: a file is there or it is not
-  const KEY = 'sw-lost', all = document.scripts, tries = {};
+  const KEY = 'sw-lost', all = document.scripts, tries = {}, HOME = location.href.replace(/#.*/, '');
+  // with a stamp behind it, an address is new to the browser (not to every cache on the way: GitHub's does not look at the stamp); bare() takes it off again
+  let stamps = 0;
+  const bare = u => u.replace(/[?&]again=\w+/, ''), fresh = u => bare(u) + (bare(u).includes('?') ? '&' : '?') + 'again=' + Date.now().toString(36) + stamps++;
+  if (HOME !== bare(HOME)) history.replaceState(null, '', bare(HOME));
   let spare = 24;   // repeats on the spot, one after the other; when more is lost than that, loading the page again is quicker
-  let lost = 0, stopped = false, note = null;
-  let loads = 'go';   // how often in a row the page has loaded itself again; 'go': start with what there is
-  try { loads = sessionStorage.getItem(KEY) || 0; sessionStorage.setItem(KEY, loads); } catch (e) { loads = 'go'; }   // nowhere to count: never load again by itself, it might never end
+  let lost = 0, stopped = false, note = null, shown = -1, kept = '0';
+  let loads = 'go', last = '';   // how often in a row the page has loaded itself again, and for which file; 'go': start with what there is
+  try { kept = sessionStorage.getItem(KEY) || kept; sessionStorage.setItem(KEY, kept); [loads, last] = kept.split(' '); } catch (e) { /* nowhere to count: never load again by itself, it might never end */ }
   const forget = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* nothing was kept */ } };
 
   const TEXT = {
@@ -38,42 +42,49 @@
     zh: ['\u6709\u4e9b\u6e38\u620f\u6587\u4ef6\u6ca1\u6709\u6536\u5230\u3002\n\u6b63\u5728\u91cd\u65b0\u52a0\u8f7d\u2026\u2026', '\u6ca1\u6709\u7f51\u7edc\u8fde\u63a5\u3002\n\u7f51\u7edc\u6062\u590d\u540e\u4f1a\u7ee7\u7eed\u52a0\u8f7d\u3002', '\u6709\u4e9b\u6e38\u620f\u6587\u4ef6\u65e0\u6cd5\u52a0\u8f7d\u3002\n\u6e38\u620f\u53ef\u80fd\u7f3a\u5c11\u4e00\u90e8\u5206\u5185\u5bb9\u3002', '\u6e38\u620f\u65e0\u6cd5\u52a0\u8f7d\u3002', '\u518d\u8bd5\u4e00\u6b21']
   };
   const say = i => {   // which text: 0 and 1 while the page waits, 2 above the running game, 3 when it cannot run
+    if (i === shown) return;
     let lang = ''; try { lang = JSON.parse(localStorage.getItem('shattered-worlds-settings-v1')).lang; } catch (e) { /* nothing chosen yet */ }
-    const t = TEXT[lang] || TEXT.en;
-    if (!note) { note = document.createElement('div'); note.id = 'sw-lost'; document.body.appendChild(note); }
-    note.style.cssText = 'position:fixed;z-index:99;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;color:#fff;font:16px/1.5 "Trebuchet MS","Microsoft YaHei","PingFang SC",sans-serif;' +
+    const t = TEXT[lang] || TEXT.en, box = document.createElement('div');
+    if (note) note.remove();
+    shown = i; note = box; box.id = 'sw-lost'; document.documentElement.appendChild(box);   // (there may be no body yet)
+    box.style.cssText = 'position:fixed;z-index:99;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;color:#fff;font:16px/1.5 "Trebuchet MS","Microsoft YaHei","PingFang SC",sans-serif;' +
       (i !== 2 ? 'inset:0;padding:20px;flex-direction:column;gap:14px;background:#05060c' : 'left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:92vw;padding:8px 12px;flex-wrap:wrap;gap:8px 14px;font-size:14px;background:rgba(5,6,12,.92);border:1px solid #f5c542;border-radius:8px');
-    note.textContent = t[i];
-    if (i < 2) return;
+    box.textContent = t[i];
+    if (i < 2) { if (box.animate) box.animate({ color: ['#fff', '#7d8296', '#fff'] }, { duration: 2400, iterations: Infinity }); return; }   // (a sign of life)
     const b = document.createElement('button'); b.textContent = t[4];
     b.style.cssText = 'font:inherit;white-space:nowrap;padding:6px 12px;color:#f5c542;background:#1c2034;border:1px solid #f5c542;border-radius:6px;cursor:pointer';
-    b.onclick = () => { forget(); location.reload(); }; note.appendChild(b);
-    if (i === 2) { note.onclick = () => note.remove(); setTimeout(note.onclick, 20000); }   // the game runs: do not stand in its way for long
+    b.onclick = e => { e.stopPropagation(); loads = 0; wait(''); }; box.appendChild(b);
+    if (i === 2) { box.onclick = () => box.remove(); setTimeout(box.onclick, 20000); }   // the game runs: do not stand in its way for long
   };
 
-  const can = url => Promise.race([fetch(url, { cache: 'reload' }).then(r => r.ok, () => false), new Promise(r => setTimeout(r, 15000, false))]);
-  const wait = file => {   // asks for the page and the file after 1, 4 and 13 seconds; then, while the page itself is out of reach, every 27
-    let n = 0, timer = 0;
+  // What comes of asking for a file: 200 when it has arrived whole (the browser keeps it, so the next load has it), else the site's answer, or 0 for none.
+  const get = url => Promise.race([fetch(url, { cache: 'reload' }).then(r => (r.ok ? r.blob().then(() => 200) : r.status)).catch(() => 0), new Promise(r => setTimeout(r, 30000, 0))]);
+  // Waits until the page and the lost file can be had, then opens the page it has just fetched. (Not reload(): that would ask for the page once more, and
+  // on a bad connection end on the browser's own error page.)
+  const wait = file => {
+    let n = 0, misses = 0, timer = 0;
     const next = s => { clearTimeout(timer); timer = setTimeout(ask, s * 1000); };
-    const ask = () => {
-      const off = navigator.onLine === false; say(off ? 1 : 0);
+    const ask = async () => {
+      const off = navigator.onLine === false, page = fresh(HOME); say(off ? 1 : 0);
       if (off) { next(3); return; }
-      Promise.all([can(location.href), can(file)]).then(([page, it]) => {
-        if (!page || (!it && n < 2)) { next([3, 9, 27][Math.min(n++, 2)]); return; }
-        try { sessionStorage.setItem(KEY, it && loads < 3 ? +loads + 1 : 'go'); } catch (e) { /* it could a moment ago */ }
-        location.reload();
-      });
+      if (await get(page) !== 200) { next([2, 3, 5, 9, 15, 27][Math.min(n++, 5)]); return; }   // the site itself is out of reach: on and on, but ever less often
+      const is = file ? await get(file) : 200;
+      // no answer: again soon, six times; "too many requests" or trouble over there: it will be back, ten times; else it is not there: four times
+      if (is !== 200 && ++misses < (!is ? 6 : is === 429 || is >= 500 ? 10 : 4)) { next(is ? misses + 1 : 1); return; }
+      const c = is !== 200 ? 10 : +loads + (file && file === last ? 5 : 1);   // the same file again, although it had arrived: something here holds it back, so that counts as five
+      try { sessionStorage.setItem(KEY, c < 10 ? c + ' ' + file : 'go'); } catch (e) { /* it could a moment ago */ }
+      location.replace(page);
     };
     addEventListener('online', () => next(0.5)); say(0); next(1);
-    if (note.animate) note.animate([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], { duration: 2400, iterations: Infinity });
   };
+  if (kept !== '0') say(0);   // loaded again: the words stay until the game is there
 
   addEventListener('error', e => {
     const el = e.target;
     if (stopped || document.readyState !== 'loading' || el.tagName !== 'SCRIPT' || el.async || el !== all[all.length - 1]) return;   // only the scripts of the page itself
-    const src = el.getAttribute('src').replace(/[?&]again=.*/, ''), n = tries[src] = (tries[src] || 0) + 1;
-    if (n < 3 && spare-- > 0) {   // written from here, the new tag comes right after the lost one, and the page waits for it
-      document.write('<scr' + 'ipt src="' + src + (src.includes('?') ? '&' : '?') + 'again=' + Date.now().toString(36) + n + '"></scr' + 'ipt>');
+    const src = bare(el.getAttribute('src')), n = tries[src] = (tries[src] || 0) + 1;
+    if (n < 3 && (spare-- > 0 || (loads === 'go' && lost < 10))) {   // written from here, the new tag comes right after the lost one, and the page waits for it
+      document.write('<scr' + 'ipt src="' + fresh(src) + '"></scr' + 'ipt>');
       if (el === all[all.length - 1]) { lost++; say(3); }   // nothing can be written any more: the player has stopped the page
       return;
     }
@@ -84,7 +95,7 @@
   }, true);
   addEventListener('load', e => {   // the first to hear it: a game with a part missing does not start while there is hope
     if (stopped) { e.stopImmediatePropagation(); return; }
-    if (!lost) { forget(); return; }   // (otherwise 'go' stays for this visit: the player waits once for a file that is never there, not every time)
+    if (!lost) { forget(); if (note) note.remove(); return; }   // (otherwise 'go' stays for this visit: the player waits once for a file that is never there, not every time)
     setTimeout(() => say(window.SW && SW.game && SW.game.ctx ? 2 : 3), 0);   // after the game's own start
   });
 })();

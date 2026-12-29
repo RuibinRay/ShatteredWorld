@@ -95,12 +95,14 @@ arrive, so on a bad connection the game started with a part missing, or stayed b
 
 - A lost script is asked for again on the spot, twice at most, before the next one runs.
 - If that does not help, the page stops, says so ("Some game files did not arrive. Loading them again...") and loads itself again
-  as soon as the file can be had. Without internet it waits until the connection is back. The saves are not touched.
+  as soon as the file can be had: up to ten times in a row, and the browser keeps what has arrived, so that less is missing each
+  time. Without internet it waits until the connection is back. The saves are not touched.
 - If the file is not to be had at all, the game starts without it and shows a note with a "Try again" button.
 - Pictures and the language file are asked for again in the background: `art.picture`, `art.load`, `art.list`, `art.ask`.
 
-The code for the scripts stands in `index.html` itself, so that it cannot get lost. A script that a test blocks on purpose is
-waited for about 13 seconds; `sessionStorage['sw-lost'] = 'go'` starts the game without it at once.
+The code for the scripts stands in `index.html` itself, so that it cannot get lost. While it loads itself again, the address of
+the page ends in `again=...` for a moment. A script that a test blocks on purpose is waited for 7 to 10 seconds;
+`sessionStorage['sw-lost'] = 'go'` starts the game without it at once.
 
 ## Difficulty (`js/difficulty.js`)
 
