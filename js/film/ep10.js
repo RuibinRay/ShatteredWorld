@@ -96,6 +96,14 @@
     return L;
   };
 
+  // the mist wheel at the cistern head: a great bronze wheel that turns at dawn and makes the fountains breathe
+  const wheel = (S, X0, g) => {
+    S.addDraw((c, cx, cy, t) => { const x = Math.round(X0 + 100 - cx), y = Math.round(g - 54 - cy), r = 20, a0 = t * 0.004;
+      c.strokeStyle = '#5a3e1a'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke(); c.strokeStyle = '#c8963a'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke();
+      c.strokeStyle = '#a87a2a'; c.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = a0 + k * 0.785; c.beginPath(); c.moveTo(x, y); c.lineTo(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r)); c.stroke(); R(c, '#ffe08a', Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2); }
+      R(c, '#ffe08a', x - 2, y - 2, 4, 4); c.lineWidth = 1; }, -1.45);
+  };
+
   // =====================================================================================================================
   // ---- cold open: the champion's night. Deepline drinks first.
   scene('e10_a_party', function* (S) {
@@ -220,11 +228,7 @@
       for (let i = 0; i < ww; i++) { const xx = X - (ww >> 1) + i, d = Math.abs(xx - cxm + Math.sin(t * 0.2 + i) * 1.2), v = d < r; R(c, v ? ((i + (t >> 3)) % 4 ? '#8a5ad8' : '#e0c8ff') : ((i + (t >> 3)) % 5 ? '#4a8ad0' : '#cfeaff'), xx, Y - h + 1, 1, 2); }
       if (bk.p > 0.02) { c.globalCompositeOperation = 'lighter'; soft(c, X, Y - h, 6 + 10 * bk.p, VIO, 0.35 * bk.p); c.globalCompositeOperation = 'source-over'; }
       if (bk.p > 0.98) for (let k = 0; k < 3; k++) R(c, (k + (t >> 2)) % 2 ? '#b48cff' : '#e0c8ff', X + (w >> 1), Y - h + 2 + ((k * 4 + (t >> 1)) % (h - 1)), 1, 1); }, -0.7);
-    // the mist wheel at the cistern head: a great bronze wheel that turns at dawn and makes the fountains breathe
-    S.addDraw((c, cx, cy, t) => { const x = Math.round(X0 + 100 - cx), y = Math.round(g - 54 - cy), r = 20, a0 = t * 0.004;
-      c.strokeStyle = '#5a3e1a'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke(); c.strokeStyle = '#c8963a'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke();
-      c.strokeStyle = '#a87a2a'; c.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = a0 + k * 0.785; c.beginPath(); c.moveTo(x, y); c.lineTo(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r)); c.stroke(); R(c, '#ffe08a', Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2); }
-      R(c, '#ffe08a', x - 2, y - 2, 4, 4); c.lineWidth = 1; }, -1.45);
+    wheel(S, X0, g);
     const fake = S.add('double', Object.assign({ sheet: 'kael', x: X0 + 236, face: -1, pose: 'idle', team: 'e', noAim: true }, F));
     // the violet ampoule in his hand
     const amp = { on: 0 }; S.addDraw((c, cx, cy, t) => { if (!amp.on || fake.hidden) return; const x = Math.round(fake.x + fake.face * 10 - cx), y = Math.round(fake.y - 22 - cy);
@@ -372,7 +376,7 @@
     S.flash('#fff', 8); S.shake(6, 10); S.sfx('heavy'); yield 6;
   });
   // ---- one step from war: Nyra checks
-  scene('e10_g_check', function* (S) {
+  scene('e10_g1_check', function* (S) {
     S.open('slums', { off: 0, fade: 18, col: '#fff' }); S.bounds(16, 640); S.music('threat'); const g = S.gy(300), F = { y: g, flat: true };
     lift(S, 0.14, [300, 520], g); const props = square(S, 'day'), car = props[9];
     const ko = MV.e6ko, d = ko && ko[0] > ko[1] ? -1 : 1;   // d = 1: Kael on the left of her
@@ -458,14 +462,18 @@
     // the beaten knight gets up off her knee to hear this
     S.frame([nyra, isolde], { frames: 0, zmax: 3.4 }); S.fork(function* () { yield 24; yield* rise(S, isolde, 'cross'); isolde.face = -d; });
     yield* say(S, 'nyra', '那就哼调子。最后一句，多响都行。', { pose: 'cross', shot: false, keep: true });
-    // he fills his chest (a breath you can see), and sings it loud and flat to the cave roof; the square winces; the last
-    // note goes up so hard it cracks: three angles on one line
-    const br = { n: 0 }; S.addDraw((c, cx, cy, t) => { if (br.n <= 0) return; br.n--; const k = 1 - br.n / 40, x = kael.x + kael.face * (7 + k * 10) - cx, y = kael.y - 41 - k * 6 - cy; c.globalAlpha = 0.7 * (1 - k); c.fillStyle = '#e8eef8'; c.fillRect(Math.round(x), Math.round(y), 3, 2); c.fillRect(Math.round(x + kael.face * 3), Math.round(y - 2), 2, 2); c.globalAlpha = 1; }, 4);
-    S.shot(kael, 3.6, 0, -8 * d); S.pose(kael, 'idle'); S.camTo(S.cam.x, S.cam.y, S.cam.z * 1.04, 60, 'lin'); yield 10; yield* MV.ep10.sing(S, kael); kael.oy = -1; S.sfx('swing'); yield 26; kael.oy = 0; br.n = 40; S.pose(kael, 'lookup'); yield 14; hum(S, kael, 1);
-    S.fork(function* () { yield 80; S.frame([rook, ferra, fenn], { frames: 0, zmax: 2.6 }); S.pose(rook, 'shock'); S.emote(rook, 'sweat', 50); S.emote(ferra, 'anger', 40); yield 70; S.pose(rook, 'idle'); S.shot(kael, 6.0, 0, 0); S.cam.y += 4; S.tween(S.cam, { z: S.cam.z * 1.12, y: S.cam.y - 6 }, 160, 'io'); hum(S, kael, 1);
-      // and the last note: low behind him, the camera follows the gold note up toward the rock roof
-      yield 120; S.camSet(kael.x - 10 * d, kael.y - 40, 2.8); S.camTo(kael.x - 10 * d, kael.y - 64, 2.5, 140, 'io'); note(S, kael.x + kael.face * 5, kael.y - 42, 1, THUN, 150); S.fork(function* () { yield 40; note(S, kael.x + kael.face * 8, kael.y - 60, 1, THUN, 150); }); });
-    yield* say(S, 'kael', '♪ 一样的饼……夜里，同一口——光——！ ♪', { pose: 'lookup', shot: false, keep: true, cps: 8, hold: 10 });
+    yield* S.close(16);
+  });
+
+  // ---- (in story mode he sings it here: SW.ch10.song, js/story/ch10-rue.js) and what she heard in it
+  scene('e10_g2_note', function* (S) {
+    S.open('slums', { off: 0, fade: 14 }); S.bounds(16, 640); S.music('tension'); const g = S.gy(300), F = { y: g, flat: true };
+    lift(S, 0.14, [300, 520], g); square(S, 'day');
+    const ko = MV.e6ko, d = ko && ko[0] > ko[1] ? -1 : 1, C = d > 0 ? 400 : 225;
+    S.prop('pipe', C - 95 * d, { vert: true, h: 64, r: 6, col: 'rust', valve: false, z: -0.4 });
+    const at = (id, x, face, pose, z) => S.add(id, Object.assign({ x: C + x * d, face: face * d, pose, z: z || 0 }, F));
+    const kael = at('kael', -74, 1, 'idle'), isolde = at('isolde', 40, -1, 'cross'), aldric = at('aldric', 88, -1, 'cross'), ferra = at('ferra', -180, 1, 'idle');
+    at('rook', -208, 1, 'idle', -0.5); const fenn = at('fenn', -288, 1, 'idle', -0.5), sable = at('sable', -315, 1, 'idle', -0.8), sen = at('sen', -235, 1, 'cross', -1), nami = at('nami', -262, 1, 'cross', -1.1), nyra = at('nyra', 8, -1, 'cross');
     S.pose(kael, 'idle'); nami.face = d; S.frame([nami, sen], { frames: 0, zmax: 3.2, margin: 30 });
     yield* say(S, 'nami', '……这是对耳朵犯罪。', { pose: 'cross', shot: false, keep: true });
     // her head comes up on it: one look
@@ -478,6 +486,7 @@
     S.shot(nyra, 5.8, 0, -12 * d); S.tween(S.cam, { z: S.cam.z * 1.08 }, 260, 'lin');
     S.fork(function* () { yield 150; S.shot(kael, 5.8, 0, 0); S.pose(kael, 'think'); S.tween(S.cam, { z: S.cam.z * 1.06 }, 200, 'lin'); });
     yield* say(S, 'nyra', '那个声音我听过。候场通道，发号牌的桌子后面。还有昨天国歌的最后一个音，记分牌旁边。', { pose: 'cross', shot: false, keep: true });
+    S.pose(kael, 'think'); S.shot(kael, 6.0, 0, 0); yield* MV.ep10.who(S);   // (played: which of them never blinked)
     S.shot(kael, 6.4, 0, 0); S.pose(kael, 'shock');
     yield* say(S, 'kael', '那孩子。那个不眨眼的孩子。', { pose: 'shock', shot: false, keep: true });
     S.pose(kael, 'idle');
@@ -766,5 +775,5 @@
   });
   // what the played parts use; the jobs inside the scenes are written in js/story/ch10-stage.js
   const wait = function* () { yield 10; };
-  MV.ep10 = Object.assign(MV.ep10 || {}, { cup: wait, wake: wait, pierce: wait, sing: wait, hand: wait, step: wait, shout: wait }, { square, lift, stationSet, R, soft, VIO, DOCK });
+  MV.ep10 = Object.assign(MV.ep10 || {}, { cup: wait, wake: wait, pierce: wait, who: wait, hand: wait, step: wait, shout: wait }, { square, lift, stationSet, wheel, R, soft, VIO, DOCK });
 })();

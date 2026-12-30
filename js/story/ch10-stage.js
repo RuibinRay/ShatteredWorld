@@ -3,7 +3,7 @@
 // (MV.ep10 in js/film/ep10.js), and the small jobs inside the film's own shots.
 //   sets: 'square' (the Deepline square by the water station, with the old iron pipes over it), 'station' (the Skylift's
 //   bottom station and the night cage)
-//   jobs: the bottle (J), get up (W), Storm Pierce for Nyra to hear (W + U), the last note, up (W), a hand for Isolde (J),
+//   jobs: the bottle (J), get up (W), Storm Pierce for Nyra to hear (W + U), the kid who did not blink (js/story/ch10-rue.js), a hand for Isolde (J),
 //   out from behind the cage (J), shout up the shaft (J)
 // The duel with Isolde and the run for the cage are in js/story/boss-isolde.js.
 (function () {
@@ -32,12 +32,11 @@
   const say2 = (c, t, y, col, size, x) => MV.txt(c, t, x || 960, y, size || 40, col || '#ffffff');
   const over = (S, f) => { S.overs.push(f); return () => { const i = S.overs.indexOf(f); if (i >= 0) S.overs.splice(i, 1); }; };
   const tap = a => { if (!I.hit(a)) return false; I.consume(a); return true; };
-  const prompt = function* (S, en, zh, ok, lim) { const off2 = over(S, c => say2(c, W(en, zh), 190, GOLD)); for (let i = 0; i < (lim || 1500) && !ok(); i++) yield 1; off2(); };
+  const prompt = function* (S, en, zh, ok, lim, strip) { const off2 = over(S, c => { if (strip) { c.fillStyle = 'rgba(5,6,12,0.92)'; c.fillRect(0, 172, 1920, 84); } say2(c, W(en, zh), 190, GOLD); }); for (let i = 0; i < (lim || 1500) && !ok(); i++) yield 1; off2(); };
   E10.cup = function* (S, kael) { yield* prompt(S, 'J: lift your bottle to it', 'J：举起瓶子', () => tap('attack')); };
   E10.wake = function* (S, kael) { yield* prompt(S, 'W: get up. Slowly', 'W：起来。慢一点', () => I.held('up') || tap('up')); };
   E10.pierce = function* (S, kael) { yield* prompt(S, 'W + U: Storm Pierce. Once', 'W + U：雷穿。就一次', () => (I.held('up') && (tap('skill') || I.held('skill')))); };
-  E10.sing = function* (S, kael) { yield* prompt(S, 'W: the last note. As loud as you like', 'W：最后一个音。多响都行', () => I.held('up') || tap('up')); };
   E10.hand = function* (S, kael) { yield* prompt(S, 'J: give her a hand up', 'J：伸手拉她起来', () => tap('attack')); };
-  E10.step = function* (S, kael) { yield* prompt(S, 'J: step out from behind the cage', 'J：从笼子后面走出来', () => tap('attack')); };
+  E10.step = function* (S, kael) { yield* prompt(S, 'J: step out from behind the cage', 'J：从笼子后面走出来', () => tap('attack'), 0, true); };   // (the strip: the station's sign is right behind the words)
   E10.shout = function* (S, kael) { yield* prompt(S, 'J: shout up the shaft', 'J：冲着井道喊', () => tap('attack')); };
 })();

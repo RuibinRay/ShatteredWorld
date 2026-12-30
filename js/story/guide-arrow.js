@@ -36,7 +36,7 @@
     'Keep hitting her': 'Sigue pegándole', 'Stay here': 'Quédate aquí', 'Get in front of Coda': 'Ponte delante de Coda', 'Up the stair': 'Sube la escalera',
     'Jump at the ribs': 'Salta a las costillas', 'Hold: block it': 'Mantén: bloquea', 'Hit back': 'Devuelve el golpe', 'Jump the thrust': 'Salta la estocada',
     'Totem: it drinks the marks': 'Tótem: absorbe las marcas', 'Let go': 'Suéltate', 'Hit her: the storm builds': 'Pégale: la tormenta crece', 'Over the rubble': 'Pasa los escombros',
-    'Go to the light': 'Ve hacia la luz', 'Let him strike, and dodge': 'Deja que ataque y esquiva', 'Not yet': 'Aún no', 'Now: your fists': 'Ahora: los puños', 'Let him swing first': 'Deja que ataque primero', 'Closer': 'Más cerca', 'Face him': 'Mírale de frente', 'Wait for his line of light': 'Espera su línea de luz', 'Jump and break it': 'Salta y rómpelo',
+    'Go to the light': 'Ve hacia la luz', 'Let him strike, and dodge': 'Deja que ataque y esquiva', 'Not yet': 'Aún no', 'It is her': 'Es ella', 'This one?': '¿Este?', 'Whose last note goes down?': '¿Qué última nota baja?', 'Whose feet make no sound?': '¿Quién no hace ruido al andar?', 'Now: your fists': 'Ahora: los puños', 'Let him swing first': 'Deja que ataque primero', 'Closer': 'Más cerca', 'Face him': 'Mírale de frente', 'Wait for his line of light': 'Espera su línea de luz', 'Jump and break it': 'Salta y rómpelo',
     'Break the ice': 'Rompe el hielo', 'Let it come, then J': 'Déjalo llegar, luego J', 'Let it come, then K J': 'Déjalo llegar, luego K J', 'Stand in front of the boy': 'Ponte delante del niño', 'Plant the totem': 'Planta el tótem',
     'Get close to him': 'Acércate a él', 'Jump the bull': 'Salta el toro', 'Out of the mud': 'Sal del barro', 'Breaker Rush: meet her': 'Embestida: ve a por ella',
     'Break the wall': 'Rompe el muro', 'Now: Storm Pierce': 'Ahora: Estocada de Tormenta', 'As he comes: Storm Pierce': 'Cuando venga: Estocada de Tormenta',
@@ -330,7 +330,7 @@
     // three feathers at three heights: the guard. The spire starts with the same pose, and shows after twelve frames
     return comes(b.shards) || (P.onGround && pose(b) === 'cast' && b.tele > 0 && b.tele < 10 && Math.abs(P.x - b.x) < 96) ? block() : her(b);
   };
-  F.runs = s => { const r = s.rue; if (s.leap || s.done) return null; return (P.x - r.x) * r.face > 0 ? over(r, '', 'Stay in her way', '挡住她的路') : at((r.x + s.CX) / 2, s.st.g - 62, '', 'Get between her and the cage', '站到她和笼子中间'); };
+  F.runs = s => { const q = s.crowd; if (q) { if (q.wait) return null; const h = q.list.find(e => e.rue); if (h && h.help) return over(h, 'J', 'It is her', '就是她', NOW); return q.near ? over(q.near, 'J', 'This one?', '是这个吗？') : me('', q.n === 2 ? 'Whose last note goes down?' : 'Whose feet make no sound?', q.n === 2 ? '谁的最后一个音往下掉？' : '谁的脚下没有声音？'); } const r = s.rue; if (s.leap || s.done) return null; return (P.x - r.x) * r.face > 0 ? over(r, '', 'Stay in her way', '挡住她的路') : at((r.x + s.CX) / 2, s.st.g - 62, '', 'Get between her and the cage', '站到她和笼子中间'); };
 
   // ================================================================ chapter 11: the chains, the wardens, the Convergence
   // Three spouts of fire on the way (js/story/ch11-stage.js): each burns from 126 to 140 of its round of 150, half a second

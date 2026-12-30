@@ -36,11 +36,11 @@
   }
   const say = (o, who, en, zh, n) => { o.say = { who, s: L(en, zh), n: n || 120 }; };
   function over(c, o) {   // the words, the white, the pause
-    if (o.say) { const q = o.say, w = Math.max(SW.textW(q.s), 40) + 20, a = Math.min(1, q.n / 14), x = (W - w) >> 1; c.globalAlpha = a * 0.82; R(c, '#05060c', x, 232, w, 30); c.globalAlpha = a; txt(c, MV.nameOf(q.who), x + 10, 236, MV.colOf(q.who)); txt(c, q.s, x + 10, 248, '#ffffff'); c.globalAlpha = 1; }
+    if (o.say) { const q = o.say, w = Math.max(SW.textW(q.s), 40) + 20, a = Math.min(1, q.n / 14), x = (W - w) >> 1; c.globalAlpha = a * 0.82; R(c, '#05060c', x, 232, w, 30); c.globalAlpha = a; txt(c, q.who === '?' ? L('???', '？？？') : q.who === '!' ? L('A VOICE', '有人') : MV.nameOf(q.who), x + 10, 236, q.who === '?' ? '#b48cff' : q.who === '!' ? '#ffd98a' : MV.colOf(q.who)); txt(c, q.s, x + 10, 248, '#ffffff'); c.globalAlpha = 1; }
     if (o.white > 0) { c.globalAlpha = Math.min(1, o.white / 14); R(c, '#05060c', 0, 0, W, H); c.globalAlpha = 1; }
-    if (o.stop) { c.globalAlpha = 0.78; R(c, '#05060c', 0, 0, W, H); c.globalAlpha = 1; txt(c, L('PAUSED', '暂停'), W / 2, 104, GOLD, { align: 'center', scale: 3 }); txt(c, L('J or Esc: go on      U: skip this day', 'J 或 Esc：继续      U：跳过这一天'), W / 2, 144, '#ffffff', { align: 'center' }); }
+    if (o.stop) { c.globalAlpha = 0.78; R(c, '#05060c', 0, 0, W, H); c.globalAlpha = 1; txt(c, L('PAUSED', '暂停'), W / 2, 104, GOLD, { align: 'center', scale: 3 }); txt(c, L('J or Esc: go on      U: skip this part', 'J 或 Esc：继续      U：跳过这一段'), W / 2, 144, '#ffffff', { align: 'center' }); }
   }
-  const banner = (c, s) => { R(c, '#05060c', 0, 58, W, 15); txt(c, s, W / 2, 62, GOLD, { align: 'center' }); };
+  const banner = (c, s) => { R(c, '#05060c', 0, 53, W, 20); txt(c, s, W / 2, 60, GOLD, { align: 'center' }); };
   const arrow = (c, x, y, k) => { const b = Math.round(Math.abs(Math.sin(k * 0.12)) * 3); y -= b; R(c, '#05060c', x - 6, y - 8, 13, 5); for (let i = 0; i < 6; i++) R(c, '#05060c', x - 6 + i, y - 4 + i, 13 - i * 2, 2); R(c, GOLD, x - 2, y - 8, 5, 4); for (let i = 0; i < 5; i++) R(c, GOLD, x - 4 + i, y - 4 + i, 9 - i * 2, 1); };
   function cue(c, o, x, y, key, s) { const q = key ? key + '  ' + s : s, w = SW.textW(q) + 10; x = Math.round(clamp(x, 6 + w / 2, W - 6 - w / 2)); y = Math.round(y); R(c, '#05060c', x - (w >> 1), y - 26, w, 13); txt(c, q, x, y - 23, GOLD, { align: 'center' }); arrow(c, x, y - 2, o.k); }
   const line = (c, col, x0, y0, x1, y1, on, off) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) if (i % (on + off) < on) R(c, col, Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
@@ -132,5 +132,6 @@
     over(c, o);
   }
   const _td = T.draw; T.draw = function (ctx, o) { if (o.kind === 'post7') return drawPost(ctx, o); if (o.kind === 'glass7') return drawGlass(ctx, o); return _td.apply(this, arguments); };
+  SW.partKit = { txt, sfx, common, say, over, banner, arrow, cue, view };   // (the played parts of chapter 10 use them too)
   X7.train = { BITS, X0, X1, bob, aimY, blocks, things };   // (for the tests)
 })();
