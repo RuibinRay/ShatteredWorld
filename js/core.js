@@ -258,7 +258,7 @@
     x.drawImage(F.atlas, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
     return (F.tints[color] = c);
   }
-  SW.textW = function (str) {
+  const textW = SW.textW = function (str) {
     let w = 0;
     for (const ch of String(str)) w += (F.w[ch] !== undefined ? F.w[ch] : F.w['?']) + 1;
     return Math.max(0, w - 1);
@@ -278,7 +278,7 @@
     const lines = String(str).split('\n'), sc = opts.scale || 1;
     if (sc !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); x = 0; y = 0; }
     lines.forEach((ln, i) => {
-      const w = SW.textW(ln);
+      const w = textW(ln);   // (as wide as it is drawn: js/i18n.js makes SW.textW measure the translation, and a raw text is drawn as it stands)
       let lx = Math.round(x), ly = Math.round(y + i * F.lh);
       if (opts.align === 'center') lx -= Math.round(w / 2); else if (opts.align === 'right') lx -= w;
       if (opts.shadow !== false) drawLine(ctx, ln, lx + 1, ly + 1, opts.shadow || '#05060c');

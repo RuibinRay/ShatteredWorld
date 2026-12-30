@@ -8,6 +8,9 @@
 // Where it opens: "Hero Stories" on the title menu, and M on the Versus hero select (that hero's page; Esc returns).
 // Six tabs: Aurelia, the Surface, Deepline, the Beyond (16 heroes each, and Vael), The Thorn King (18), and THE BOOK (a
 // page per chapter, opened as the story mode finishes that chapter: SW.tale.bookOpen(n), js/story/).
+// Under the faces stands the text about the realm, in pages of whole sentences that L turns (since 2026-12-29; before, only
+// its first seven lines were ever shown), and beside it the hero under the cursor. Nothing here may be cut in the middle:
+// tools/lore-test.js reads every page in three languages.
 // A hero's page has two sides: STORY (where they are from, their side, origin, the story, their quote) and MAP (their
 // relationship map: the hero in the middle, everyone they name in a ring around them, coloured by the kind of tie;
 // along the top, the heroes who name them without being named back. J opens that hero, Esc comes back along the trail).
@@ -20,6 +23,8 @@
   const HR = D.heroes;
   const txt = (ctx, s, x, y, c, o) => SW.text(ctx, s, x, y, c, o);
   const tw = s => SW.textW(s);
+  // the same for a text that is drawn as it stands (raw): SW.textW measures the translation, and in Spanish "Slick" is also the name of a move
+  const rw = s => { const T = SW.i18n; if (!T) return tw(s); const l = T.lang; T.lang = 'en'; try { return tw(s); } finally { T.lang = l; } };
   const lang = () => (SW.i18n && SW.i18n.lang) || 'en';
   const tr = s => (SW.i18n && SW.i18n.tr && lang() !== 'en' ? SW.i18n.tr(s) : s);
   const sfx = n => { try { SW.audio.sfx(n); } catch (e) { /* no audio yet */ } };
@@ -36,6 +41,8 @@
     if (lg === 'es') return id === 'convergence' ? 'Convergencia' : n;
     return n;
   }
+  // under a face there is room for about eight letters: the Convergence has the short name there that hero select gives him too
+  const cellName = id => (id === 'convergence' && lang() !== 'zh' ? 'Conv.' : nameOf(id));
   const BOOKTAB = { id: 'book', name: 'THE BOOK', sub: 'The Hollow Crown', col: '#8fd3ff', hi: '#e0f4ff' };
   const TABS = L.order.concat(['book']);
   const realmOf = t => (t === 'book' ? BOOKTAB : L.realms[t]);
@@ -119,13 +126,31 @@
     L.book[i].text.forEach((p, k) => { if (k) out.push({ gap: 6 }); told(p, 288).forEach(ln => out.push({ t: ln, c: '#ffffff' })); });
     cache.set(key, out); return out;
   }
+  // the text about a realm, for its box beside the faces: pages of up to seven lines, each ending with a sentence ("1. MORROW" is no end of one)
+  const ROWS = 7;
+  function realmPages(r) {
+    const key = 'r|' + r + '|' + lang(); if (cache.has(key)) return cache.get(key);
+    const d = SW.i18n && SW.i18n.dict[lang()], out = []; let page = [];
+    L.realms[r].desc.forEach(p => {
+      let above = page, part = '';   // (a new paragraph goes on below the last one, if there is room)
+      (((d && d.get(p)) || p).match(/.+?(?:[^\d][.!?]["')]*(?= |$)|[\u3002\uff01\uff1f][\u201d\u2019\uff09]*|$)/g) || []).forEach(q => {
+        if (/^\s*\d+\. /.test(q)) { above = page; part = ''; }   // (a number of a list begins a line)
+        const more = part + (part ? q : q.trim()), ls = told(more, 260, p);
+        if (above.length + ls.length <= ROWS) { part = more; page = above.concat(ls); return; }
+        if (page.length) out.push(page); above = []; part = q.trim(); page = told(part, 260, p);
+        while (page.length > ROWS) out.push(page.splice(0, ROWS));   // (one sentence longer than a page)
+      });
+    });
+    if (page.length || !out.length) out.push(page); cache.set(key, out); return out;
+  }
+  const leafOf = r => (S.leaf.r === r ? Math.min(S.leaf.n, realmPages(r).length - 1) : 0);
   const bookOpen = i => { try { return !!(SW.tale && SW.tale.bookOpen && SW.tale.bookOpen(L.book[i].n)); } catch (e) { return false; } };
 
   // ================= state =================
   const S = SW.stories = { open: false, from: 'title', view: 'grid', tab: 0, focus: 'grid', idx: 0, hero: null, page: 'story', scroll: 0,
-    tie: 0, trail: [], chap: 0, cfocus: 'list', cscroll: 0, direct: false, skip: false, held: null };
+    tie: 0, trail: [], leaf: { r: '', n: 0 }, chap: 0, cfocus: 'list', cscroll: 0, direct: false, skip: false, held: null };
   function open(from, id) {
-    Object.assign(S, { open: true, from, skip: true, trail: [], direct: !!id });
+    Object.assign(S, { open: true, from, skip: true, trail: [], leaf: { r: '', n: 0 }, direct: !!id });
     if (id && L.heroes[id]) openHero(id, true);
     else { S.view = 'grid'; if (S.focus !== 'tabs') S.focus = TABS[S.tab] === 'book' ? 'list' : 'grid'; }
     sfx('select');
@@ -157,9 +182,13 @@
   // ================= input =================
   function update() {
     if (S.skip) { S.skip = false; return; }
-    const k = { ok: I.ok(), back: I.back(), up: rep('up'), down: rep('down'), left: rep('left'), right: rep('right'), prev: I.hit('skill'), next: I.hit('special') };
+    const k = { ok: I.ok(), back: I.back(), up: rep('up'), down: rep('down'), left: rep('left'), right: rep('right'), prev: I.hit('skill'), next: I.hit('special'), leaf: I.hit('dash') };
     if (S.view === 'hero') return heroUpdate(k);
     if (k.prev || k.next) return switchTab(k.next ? 1 : -1);
+    if (k.leaf && TABS[S.tab] !== 'book') {   // the next page about the realm
+      const r = TABS[S.tab], n = realmPages(r).length; if (n > 1) { S.leaf = { r, n: (leafOf(r) + 1) % n }; sfx('move'); }
+      return;
+    }
     if (S.focus === 'tabs') {
       if (k.left) switchTab(-1); else if (k.right) switchTab(1);
       else if (k.down || k.ok) { S.focus = TABS[S.tab] === 'book' ? 'list' : 'grid'; sfx('move'); }
@@ -246,7 +275,7 @@
   }
   // a name squeezed into a cell: the pixel font without its 1px gaps, when the normal width does not fit
   function tightName(ctx, s, cx, y, col, maxW) {
-    if (tw(s) <= maxW || lang() !== 'en') { let t = s; while (t.length > 3 && tw(t) > maxW) t = t.slice(0, -1); txt(ctx, t, cx, y, col, { align: 'center', raw: true }); return; }
+    if (rw(s) <= maxW || lang() !== 'en') { let t = s; while (t.length > 3 && rw(t) > maxW) t = t.slice(0, -1); txt(ctx, t, cx, y, col, { align: 'center', raw: true }); return; }
     const F = SW.font, wOf = ch => (ch === ' ' ? 3 : (F.w[ch] || 4));
     let x = Math.round(cx - [...s].reduce((a, ch) => a + wOf(ch), 0) / 2);
     for (const ch of s) { if (ch !== ' ') txt(ctx, ch, x, y, col, { raw: true }); x += wOf(ch); }
@@ -291,10 +320,11 @@
   const lines = (ctx, arr, x, y, col, o) => arr.forEach((ln, i) => txt(ctx, ln, x, y + i * 10, col, Object.assign({ raw: true }, o)));
 
   // what they fight with and on whose side, in n lines: a long side ("the Fifth Counted; uncounted by Shizu; went home") is told
-  // up to the first ;, and if that is still too much up to a comma. All of it stands on their page
+  // up to the first ;, and if that is still too much up to a comma, or not at all. All of it stands on their page
   function sideRows(h, n) {
     if (h.world) return wrap('The ' + ORD[h.world.n] + ' world, ' + h.world.name, 168).slice(0, n);
     let s = h.side.split(';')[0], r; while ((r = wrap(h.element + '  -  ' + s, 168)).length > n && s.indexOf(',') > 0) s = s.slice(0, s.lastIndexOf(','));
+    if (r.length > n) r = wrap(h.element, 168);
     return r.slice(0, n);
   }
 
@@ -306,20 +336,25 @@
       ui.panel(ctx, x, y, cw, 56, on ? hcol(id) : '#3a3d55', 0.85);
       face(ctx, id, x + 1, y + 1, cw - 2, 45, on ? 1 : 0.62);
       ctx.globalAlpha = 0.85; art.rect(ctx, '#05060c', x + 1, y + 46, cw - 2, 9); ctx.globalAlpha = 1;
-      tightName(ctx, nameOf(id), x + cw / 2, y + 46, on ? hcol(id) : '#c8ccd8', cw - 3);
+      tightName(ctx, cellName(id), x + cw / 2, y + 46, on ? hcol(id) : '#c8ccd8', cw - 3);
     });
     // the realm
     ui.panel(ctx, 10, 162, 272, 94, R.col, 0.88);
     txt(ctx, R.name, 16, 166, R.col);
     txt(ctx, R.sub, 16 + tw(R.name) + 8, 166, R.hi);
-    lines(ctx, told(R.desc[0] || '', 260).slice(0, 7), 16, 178, '#c8ccd8');
+    const pages = realmPages(r), at = leafOf(r);
+    lines(ctx, pages[at], 16, 178, '#c8ccd8');
+    if (pages.length > 1) {   // which page, and the key that turns it (as on the tournament's lists)
+      const num = (at + 1) + '/' + pages.length, x = 276 - rw(num);
+      txt(ctx, num, x, 166, '#ffffff', { raw: true }); txt(ctx, 'L: page', x - 6, 166, '#f5c542', { align: 'right' });
+    }
     // the hero under the cursor
     const id = ids[S.idx], h = L.heroes[id];
     ui.panel(ctx, 288, 162, 182, 94, S.focus === 'grid' ? hcol(id) : '#3a3d55', 0.88);
     txt(ctx, nameOf(id), 296, 166, hcol(id), { scale: 2, raw: true });
-    // room for six lines: the quote (up to three), the title (two, or only its first part if the rest needs the room), the side
-    const q = quote(id), q1 = told(/^\(/.test(q) ? q : '"' + q + '"', 168, q).slice(0, 3), room = 6 - q1.length;
-    let t1 = wrap(h.title, 168).slice(0, 2); if (t1.length + sideRows(h, 2).length > room) t1 = wrap(h.title.split(',')[0], 168).slice(0, 1);
+    // room for six lines: the quote (up to four), the title (two, or only its first part if the rest needs the room), the side
+    const q = quote(id), q1 = told(/^\(/.test(q) ? q : '"' + q + '"', 168, q).slice(0, 4), room = 6 - q1.length;
+    let t1 = wrap(h.title, 168).slice(0, 2); if (t1.length > 1 && t1.length + sideRows(h, 2).length > room) t1 = wrap(h.title.split(',')[0], 168).slice(0, 1);
     const y1 = 188 + t1.length * 10, r1 = sideRows(h, Math.min(2, room - t1.length));
     lines(ctx, t1, 296, 186, hhi(id)); lines(ctx, r1, 296, y1, '#8a92b8'); lines(ctx, q1, 296, y1 + 8 + r1.length * 10, '#ffffff');
     hint(ctx, S.focus === 'tabs' ? 'A / D: realm    S or J: heroes    Esc: close' : 'Arrows: choose    J: read    U / I: realm    Esc: back');
@@ -332,12 +367,12 @@
     txt(ctx, '< ' + (i + 1) + ' / ' + ids.length + ' >', W - 10, 6, '#8a92b8', { align: 'right', raw: true });
     // left: the art and the name
     ui.panel(ctx, 10, 18, 100, 132, col, 0.9); splash(ctx, id, 12, 20);
-    txt(ctx, nameOf(id), 60, 154, col, { align: 'center', scale: 2, raw: true });
+    { const n = nameOf(id), big = rw(n) * 2 <= 104; txt(ctx, n, 60, big ? 154 : 159, col, { align: 'center', scale: big ? 2 : 1, raw: true }); }   // (Convergence is too wide for large letters)
     let y = 174;
     const tl = wrap(h.title, 100).slice(0, 3); lines(ctx, tl, 60, y, hhi(id), { align: 'center' }); y += tl.length * 10 + 3;
     if (h.element) { const el = wrap(h.element, 100).slice(0, 2); lines(ctx, el, 60, y, '#8a92b8', { align: 'center' }); y += el.length * 10 + 2; }
     if (h.world) { lines(ctx, wrap('Taken from the ' + ORD[h.world.n] + ' world: ' + h.world.name, 100).slice(0, 2), 60, y, '#b48cff', { align: 'center' }); y += 22; }
-    if (!HR[id]) txt(ctx, 'Not a playable hero', 60, Math.min(y, 236), '#5a6078', { align: 'center' });
+    if (!HR[id]) lines(ctx, wrap('Not a playable hero', 108), 60, Math.min(y, 236), '#5a6078', { align: 'center' });
     else if (HR[id].clan && !HR[id].thorn) txt(ctx, 'Hidden Clans', 60, Math.min(y, 236), '#5ad6c8', { align: 'center' });
     // right: story / map
     ui.panel(ctx, 116, 18, 356, 236, col, 0.9);
@@ -404,9 +439,9 @@
     ui.panel(ctx, 122, y0, 344, 80, sel.back ? '#3a3d55' : K[2], 0.92);
     face(ctx, sel.to, 125, y0 + 3, 30, 34);
     txt(ctx, nameOf(sel.to), 160, y0 + 3, hcol(sel.to), { raw: true });
-    let tag = sel.rel.toUpperCase(); const kx = 160 + tw(nameOf(sel.to)) + 6;
-    while (tag.length > 3 && tw(tag) > 452 - kx - 60) tag = tag.slice(0, -1);
-    art.rect(ctx, K[2], kx, y0 + 2, tw(tag) + 6, 11); txt(ctx, tag, kx + 3, y0 + 3, '#05060c', { shadow: false, raw: true });
+    let tag = sel.rel.toUpperCase(); const kx = 160 + rw(nameOf(sel.to)) + 6;
+    while (tag.length > 3 && rw(tag) > 452 - kx - 60) tag = tag.slice(0, -1);
+    art.rect(ctx, K[2], kx, y0 + 2, rw(tag) + 6, 11); txt(ctx, tag, kx + 3, y0 + 3, '#05060c', { shadow: false, raw: true });
     txt(ctx, sel.back ? nameOf(sel.to) + ' about ' + nameOf(id) + ':' : nameOf(id) + ' about ' + nameOf(sel.to) + ':', 160, y0 + 16, '#8a92b8', { raw: true });
     lines(ctx, told(sel.line, 296).slice(0, 5), 160, y0 + 28, '#ffffff');
     txt(ctx, (S.tie + 1) + ' / ' + all.length, 462, y0 + 3, '#5a6078', { align: 'right', raw: true });
@@ -420,8 +455,8 @@
     L.book.forEach((c, i) => {
       const y = 48 + i * step, on = i === S.chap, ok = bookOpen(i);
       if (on) { ctx.globalAlpha = 0.3; art.rect(ctx, BOOKTAB.col, 12, y - 1, 146, Math.min(13, step)); ctx.globalAlpha = 1; }
-      let t = (c.n ? c.n + '. ' : '') + (ok ? c.title : '- - -'); while (t.length > 4 && tw(t) > 138) t = t.slice(0, -1);
-      txt(ctx, t, 16, y + 1, ok ? (on ? '#ffffff' : '#a8b0c8') : '#4a5068', { raw: true });
+      let t = (c.n ? c.n + '. ' : '') + (ok ? c.title : '- - -'); while (t.length > 4 && rw(t) > 144) t = t.slice(0, -1);
+      txt(ctx, t, 14, y + 1, ok ? (on ? '#ffffff' : '#a8b0c8') : '#4a5068', { raw: true });
     });
     const ch = L.book[S.chap], ok = bookOpen(S.chap);
     ui.panel(ctx, 166, 44, 304, 212, reading ? BOOKTAB.col : '#3a3d55', 0.88);
@@ -530,7 +565,7 @@
     'AURELIA': 'AURELIA', 'THE SURFACE': 'LA SUPERFICIE', 'DEEPLINE': 'DEEPLINE', 'THE BEYOND': 'EL MÁS ALLÁ', 'THE BOOK': 'EL LIBRO',
     'The Sky': 'El cielo', 'The Land': 'La tierra', 'The Underground': 'El subsuelo', 'Not of This World': 'De otro mundo', 'The Hollow Crown': 'La Corona Hueca',
     'STORY': 'HISTORIA', 'MAP': 'MAPA', 'FROM': 'DE', 'SIDE': 'BANDO', 'NAMED BY': 'NOMBRADO POR', 'Hidden Clans': 'Clanes Ocultos',
-    'Not a playable hero': 'No es un héroe jugable', 'M: STORY': 'M: HISTORIA',
+    'Not a playable hero': 'No es un héroe jugable', 'M: STORY': 'M: HISTORIA', 'L: page': 'L: página',
     'A / D: realm    S or J: heroes    Esc: close': 'A / D: reino    S o J: héroes    Esc: cerrar',
     'Arrows: choose    J: read    U / I: realm    Esc: back': 'Flechas: elegir    J: leer    U / I: reino    Esc: volver',
     'A / D: hero    W / S: scroll    J: relationship map    Esc: back': 'A / D: héroe    W / S: desplazar    J: mapa de lazos    Esc: volver',
@@ -550,7 +585,7 @@
     'AURELIA': '奥蕾莉亚', 'THE SURFACE': '地表', 'DEEPLINE': '深线', 'THE BEYOND': '彼岸', 'THE BOOK': '小说',
     'The Sky': '天空', 'The Land': '大地', 'The Underground': '地下', 'Not of This World': '异界来客', 'The Hollow Crown': '空洞王冠',
     'STORY': '故事', 'MAP': '关系图', 'FROM': '来自', 'SIDE': '阵营', 'NAMED BY': '被提及', 'Hidden Clans': '隐秘氏族',
-    'Not a playable hero': '不可操作', 'M: STORY': 'M：故事',
+    'Not a playable hero': '不可操作', 'M: STORY': 'M：故事', 'L: page': 'L：翻页',
     'A / D: realm    S or J: heroes    Esc: close': 'A / D：领域    S 或 J：英雄    Esc：关闭',
     'Arrows: choose    J: read    U / I: realm    Esc: back': '方向键：选择    J：阅读    U / I：领域    Esc：返回',
     'A / D: hero    W / S: scroll    J: relationship map    Esc: back': 'A / D：英雄    W / S：滚动    J：关系图    Esc：返回',

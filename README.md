@@ -660,7 +660,8 @@ bottom of the first page).
   kinds of skill, throws, balance). `bots.js` is made by a program: combos, when each skill lands and how far it reaches, for the
   Nightmare and Legend bots.
 - **Their stories are in Hero Stories** (the title menu, or **M** in hero select), in a tab of their own: a page and a map of
-  relationships for each, taken from the book. Anybody can read them, also while the heroes are locked. `tools/lore-build.js`
+  relationships for each, taken from the book. Anybody can read them, also while the heroes are locked. Under the faces of a tab
+  stands the text about that part of the world; if it is longer than its box, **L** turns its pages. `tools/lore-build.js`
   makes `js/lore/heroes.js` and `js/lore/thorn.js` from the text of the two books; `tools/lore-test.js` draws every page in every
   language and looks for text that is cut off, covered or half translated.
 - **Their pictures are loaded when somebody looks at them** (two each: the portrait on the second page, the wide one when a fight
